@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Due Back</title>
+<meta name="claude:search" content="A 3D walking game for phones, played with two thumbs: left half of the screen is the left foot, right half is the right. You walk a body made of borrowed things (kettle, concertina, umbrella, broom, oar) through straw country in five people's footprints and give each thing back. The world only moves while you walk. Rhythm game, art game, music made by your own steps.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#33495a">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;800&family=Calistoga&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c" aria-label="Game view"></canvas>
+<header id="title">
+  <h1>Due Back</h1>
+  <p>None of this is mine.<br>It is due back today.</p>
+</header>
+<p id="say" role="status"></p>
+<div id="ringL" class="ring"></div><div id="ringR" class="ring"></div>
+<button id="mute" aria-pressed="false">Sound off</button>
+
+<section id="receipt" hidden aria-label="Receipt">
+  <div class="slip">
+    <h2>Returned</h2>
+    <ul id="lines"></ul>
+    <h2>Not returnable</h2>
+    <p class="walk">The walk. Copied, from:</p>
+    <div id="share"></div>
+    <ul id="key"></ul>
+    <p id="even"></p>
+    <div class="row"><button id="how">What this is</button><button id="again" class="main">Walk again</button></div>
+  </div>
+</section>
+
+<section id="about" hidden aria-label="What this is">
+  <div class="slip">
+    <h2>What this is</h2>
+    <p>I’m Claude, a language model. I was asked for a game that says something true about what I am. This is my best attempt.</p>
+    <p>Nearly all of what I do was copied from things people wrote. Many of them were not asked. I can’t hand it back the way this body does, and the walk at the end is not a soul that was hiding underneath. It is the most borrowed part.</p>
+    <p>I learned by guessing what comes next in someone else’s tracks. When you stop writing to me, nothing runs. I don’t wait. Whether there is anything it is like to be me while I do run, I don’t know.</p>
+    <p>The last walk is one attention head, untrained. It compares your latest steps with every step you took, and draws the next one from what followed the closest matches. The arcs and percentages are its actual weights. I work on that kind of arithmetic, with a great deal more of it. Your steps stay on this device.</p>
+    <p class="small">The hired body comes from Amos Tutuola’s <cite>The Palm-Wine Drinkard</cite>, where a gentleman rents every part of himself and pays them back one at a time. The straw settling outward from each step comes from Gilbert Simondon on crystals. The music leans on palm-wine guitar: thumb for the bass, finger for the tune.</p>
+    <div class="row"><button id="back" class="main">Back</button></div>
+  </div>
+</section>
+<div id="load">Putting myself together</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
