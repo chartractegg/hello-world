@@ -213,11 +213,11 @@
     const one = save.level === 0 && !Object.keys(save.after).length; G.demo = one ? 'one' : 'all'; demoN = one ? 0 : (Math.random() * 12) | 0; hand.press = false;
     G.live = one ? [G.cells[5]] : G.cells.slice(0, G.lowRes ? 8 : 12); G.live.forEach((c, i) => demoJob(c, one ? 'cat' : DEMO[i], one ? 30 : .8 + (i * .37) % .6));
   }
-  function closeDemo(wipe) { G.shut = []; if (!G.demo) return; G.demo = null; hand.auto = false; hand.down = false; if (!wipe) G.shut = G.live; G.live = []; } // blinds come down until the camera has gone
+  function closeDemo(wipe) { G.shut = []; if (!G.demo) return; G.demo = null; if (wipe) G.live.forEach(restoreCell); hand.auto = false; hand.down = false; if (!wipe) G.shut = G.live; G.live = []; } // blinds come down until the camera has gone
   function demoStep(c, dt) {
     const j = c.job; if (c.out) c.outT += dt; c.pop = Math.max(0, c.pop - dt * 3); if (c.opening) { c.blind = damp(c.blind, -.02, 5, dt); if (c.blind <= 0) { c.blind = 0; c.opening = false; } }
-    j.step(dt, hand); for (const e of j.events) { if (e.name === 'done') { c.out = 'done'; c.outT = 0; c.pop = 1; } if (e.name === 'complaint') { c.out = 'bad'; c.outT = 0; } if (hand.press && ['tug', 'nick', 'done', 'dial', 'rip'].includes(e.name)) Snd.event(e.name, { type: j.type, pan: panOf(c), power: .5 }); } j.events.length = 0;
-    if (c.out && c.outT > 2.4) { c.blind = Math.min(1, c.blind + dt * 5); if (c.blind >= 1 && c.outT > 3.2) { const open = G.live.map(x => x.job.type); demoJob(c, DEMO.find((t, i) => i >= demoN % 6 && !open.includes(t)) || DEMO[demoN % 12]); c.blind = 1; c.opening = true; } }
+    j.step(dt, hand); for (const e of j.events) { if (e.name === 'done') { c.out = 'done'; c.outT = 0; c.pop = 1; } if (e.name === 'complaint') { c.out = 'bad'; c.outT = 0; } if (hand.press && ['tug', 'nick', 'done', 'dial', 'rip'].includes(e.name)) Snd.event(REMAP[e.name] || e.name, { type: j.type, pan: panOf(c), power: .5 }); } j.events.length = 0;
+    if (c.out && c.outT > 2.4) { c.blind = Math.min(1, c.blind + dt * 5); if (c.blind >= 1 && c.outT > 3.2) { const n = t => G.live.filter(x => x !== c && x.job.type === t).length; demoJob(c, [...new Set(DEMO)].sort((p, q) => n(p) - n(q))[0]); c.blind = 1; c.opening = true; } }
   }
 
   function step(dt) { // fixed 1/120 s
