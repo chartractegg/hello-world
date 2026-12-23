@@ -14,7 +14,7 @@ Whatever you do in one kitchen, you also do in three others. Stroke the cat too 
 | --- | --- |
 | `js/game.js` | State machine, camera, layout, input, fixed-step loop, results, saving |
 | `js/levels.js` | The ten floors: adverts, jobs, and the path of the intended gesture (used by the hint glove and by the test bots) |
-| `js/jobs/*.js` | One file per kind of flat: cat, soup, razor, iron, pram, dog, painter, burglar |
+| `js/jobs/*.js` | One file per kind of flat: cat, soup, razor, iron, pram, dog, painter, burglar (which also holds the old lady who owns the safe) |
 | `js/kit.js` | Drawing helpers, faces, gloves, pooled particles |
 | `js/facade.js` | The building, its neighbours, the sky and the empty flats |
 | `js/sound.js` | All music and sound effects, synthesised in the browser; there are no audio files |

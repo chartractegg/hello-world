@@ -51,7 +51,7 @@
       this.rev = damp(this.rev, clamp(w, -4, 4), 2.7, dt); const q = Math.abs(this.rev);
       if (on && q > .25) { const k = clamp(q / .7, .35, 1.25); this.good(dt, .1 * k, 1.5); this.heat = Math.max(0, this.heat - dt * .55); }
       else if (this.graceT <= 0) this.heat += dt / 11.5 * this.pace * (on && h.speed > 20 ? .35 : 1);
-      if (on && h.avg > 430) { this.heat += dt * .55 * this.pace; this.why = 'TOO FAST'; if (this.r() < dt * 16) this.slop(x, y, h); }
+      if (on && h.avg > 430) { this.heat += dt * .75; this.why = 'TOO FAST'; if (this.r() < dt * 16) this.slop(x, y, h); }
       this.danger = this.heat; if (this.heat >= 1) { if (!(on && h.avg > 430)) this.why = 'IGNORED'; this.fail('burn'); }
     }
     slop(x, y, h) { this.puffs.add({ x: h.x, y: h.y - 6, vx: h.vx * .25 + (this.r() - .5) * 60, vy: -50 - this.r() * 70, g: 260, r: 1.4 + this.r() * 1.6, c: mix('#a3123f', '#ffc4d2', this.progress), t: .8 }); if (this.splats.length < 26 && this.r() < .4) this.splats.push([8 + this.r() * 84, 4 + this.r() * 34, .8 + this.r() * 2]); }

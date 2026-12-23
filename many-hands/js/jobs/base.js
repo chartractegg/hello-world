@@ -1,6 +1,7 @@
 // What every flat has in common. A job reads the shared hand and keeps its own mood.
 //   progress 0..1  how finished it is           danger 0..1  how close to a complaint
-//   content  secs  "pleased recently" timer; all rooms content at once = unison
+//   content  secs  "pleased recently" timer: calms neglect and faces
+//   glad     bool  its own work moved forward within the last `win` seconds; every room glad at once = unison
 (function (MH) {
   const { clamp, damp, lerp, Spring, rng, noise } = MH, K = MH.Kit;
   MH.JOBS = {};
@@ -8,6 +9,7 @@
   // down the left (cheek), right along the bottom (cat), up the right, left over the top (dog).
   MH.LOOP = { x: 50, y: 56, rx: 26, ry: 30 };
 
+  const WIN = { cat: 1.2, soup: .9, razor: 1.3, iron: .9, pram: 1, dog: 2, painter: .9, safe: 1 };
   class Job {
     constructor(type, o = {}) {
       this.type = type; this.seed = o.seed ?? 1; this.r = rng(this.seed * 7919 + 13); this.flip = !!o.flip; this.look = o.look || 0; // look: which tenant lives here
@@ -18,8 +20,11 @@
       this.events = []; this.puffs = new K.Puffs(70); this.blinkT = 2 + this.r() * 3; this.blink = 0;
       this.lag = new Spring(0, 120, 10); this.wig = [0, 1, 2, 3].map(i => new Spring(0, 260 + i * 40, 12));
       this.squash = new Spring(1, 420, 18); this.lift = 1; this.shake = 0; this.gx = 74; this.gy = 100; this.gone = 0;
-      this.tag = 0; this.tagText = ''; this.hurt = 0; this.pd = 0; this.boost = 1; this.graceT = o.grace ?? 3;
+      this.tag = 0; this.tagText = ''; this.hurt = 0; this.pd = 0; this.boost = 1; this.tame = !!o.tame; this.win = o.win || WIN[type] || 1; this.idleT = 9; this.pp = 0; this.gold = 0; this.graceT = o.grace ?? 3;
     }
+    get glad() { return this.state === 'work' && this.idleT < this.win; }
+    // True once something harmful has gone on for `after` seconds: a slip is not an offence.
+    held(key, now, after, dt) { this[key] = now ? (this[key] || 0) + dt : Math.max(0, (this[key] || 0) - dt * 3); return now && this[key] > after; }
     emit(name, power = 1) { this.events.push({ name, power }); }
     good(dt, rate, hold = 1.25) { this.progress += rate * dt * this.boost / this.need; this.content = Math.max(this.content, hold); this.started = true; if (this.progress >= 1 && this.state === 'work') this.finish(); }
     finish() { this.progress = 1; this.state = 'done'; this.endT = 0; this.danger = 0; this.content = 0; this.emit('done'); if (this.onDone) this.onDone(); }
@@ -32,12 +37,15 @@
       this.content = Math.max(0, this.content - dt);
       if (this.graceT > 0) this.graceT -= dt;
       this.touch = 0; this.work(dt, H);
+      if (this.tame) for (const k of ['bored', 'cross', 'heat']) if (this[k] > .9) this[k] = .9; // the first floor cannot be lost
+      this.idleT = this.progress > this.pp + 1e-6 ? 0 : this.idleT + dt; this.pp = this.progress;
       if (this.state === 'work') { this.danger = clamp(this.danger); if (this.touch) this.started = true; }
       // Live warning: say what the glove is doing wrong before it costs anything.
       const rise = this.danger - this.pd; this.pd = this.danger; this.hurt = damp(this.hurt, this.touch && rise > dt * .16 ? 1 : 0, 9, dt);
       const cry = this.state === 'work' && this.why && this.hurt > .35 && this.danger > .22 ? this.why : this.state === 'work' && this.danger > .5 && rise > 0 && this.hurt < .3 && this.type !== 'burglar' && this.type !== 'razor' ? 'HELLO?' : '';
       if (cry) { this.tagText = cry; this.tag = Math.min(1, this.tag + dt * 8); } else this.tag = Math.max(0, this.tag - dt * 1.6);
       this.happy = damp(this.happy, this.state === 'done' ? 1 : this.content > 0 ? 1 : 0, 7, dt);
+      this.gold = damp(this.gold, this.glad ? 1 : 0, 9, dt);
       this.blinkT -= dt; if (this.blinkT < 0) this.blinkT = 1.6 + this.r() * 3.5; this.blink = this.blinkT < .12 ? 1 : 0;
       this.shake = Math.max(0, this.shake - dt * 1.6);
       // The glove follows the hand; when the job ends it drops out of the window.

@@ -14,7 +14,7 @@
       this.touch = h.down ? 1 : 0; this.rock = damp(this.rock, h.down ? Math.abs(h.vx) : 0, 4, dt);
       if (h.down && this.rock > 16 && this.rock < 235) { this.good(dt, .088 * clamp(this.rock / 45, .5, 1), 1.7); this.fuss = Math.max(0, this.fuss - dt * .5); this.woke = Math.max(0, this.woke - dt * .16); }
       else if (this.graceT <= 0 && this.rock <= 16) this.fuss += dt / 13 * this.pace;
-      if (this.rock > 265) { this.woke += dt * clamp((this.rock - 200) / 160, .5, 1.8) * this.pace; this.why = 'TOO FAST'; }
+      if (this.rock > 265) { this.woke += dt * clamp((this.rock - 200) / 160, .5, 1.8); this.why = 'TOO FAST'; }
       this.danger = Math.max(this.fuss, this.woke); if (this.danger >= 1) { if (this.fuss >= 1) this.why = 'IGNORED'; this.fail('cry'); }
     }
     anim(dt, h) {

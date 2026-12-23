@@ -22,8 +22,8 @@
       if (on) {
         const with_ = h.vx > 22 && h.speed < 290 && Math.abs(h.vy) < h.vx * 1.7, against = h.vx < -85 && Math.abs(h.vy) < -h.vx, fast = h.speed > 340;
         if (with_) { this.good(dt, .19, 1.8); this.bored = Math.max(0, this.bored - dt * .5); this.cross = Math.max(0, this.cross - dt * .35); this.arch.to = 5; }
-        if (against) { this.cross += dt * 1.7 * this.pace * clamp(-h.vx / 170, .5, 1.6); this.why = 'WRONG WAY'; }
-        if (fast) { this.cross += dt * 1.5 * this.pace; this.why = 'TOO FAST'; }
+        if (this.held('w1', against, .3, dt)) { this.cross += dt * .9 * clamp(-h.vx / 170, .5, 1.6); this.why = 'WRONG WAY'; }
+        if (this.held('w2', fast, .2, dt)) { this.cross += dt * .9; this.why = 'TOO FAST'; }
         if (!with_) this.arch.to = 1;
         for (const s of this.hair) { const d = Math.abs(s.x - h.x) + Math.abs(s.y - h.y) * .8; if (d < 15) s.up = damp(s.up, against ? 1 : with_ ? -.25 : s.up, 14, dt); }
       } else { this.arch.to = 0; this.cross = Math.max(0, this.cross - dt * .12); }

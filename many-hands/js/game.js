@@ -61,8 +61,8 @@
     if (j.flip) { q.translate(100, 0); q.scale(-1, 1); }
     q.drawImage(backOf(c), 0, 0, 100, 110); if (c.blind < .98) j.draw(q); q.restore();
     if (G.solo === c && G.ghost > .01) { const p = G.lv.path(G.ghostT % G.lv.span); q.globalAlpha = G.ghost * .5; q.drawImage(glove(), p.x - 24, p.y - 25, 48, 52); q.globalAlpha = 1; }
-    if (j.state === 'work' && !c.frozen && j.happy > .03 && j.type !== 'burglar') { // a pleased window is lined in gold; when every window is, the mat starts to fill
-      const beat = G.unisonOn ? .5 + .5 * Math.cos(G.beat * Math.PI * 2) : 0, w = (G.unisonOn ? 4.4 + 2.2 * beat : 2.6) * j.happy; q.lineWidth = w; q.strokeStyle = '#ffd23c'; q.strokeRect(w / 2, w / 2, 100 - w, 110 - w); }
+    if (j.state === 'work' && !c.frozen && (G.level === 0 ? j.happy : j.gold) > .03 && j.type !== 'burglar') { // a pleased window is lined in gold; when every window is, the mat starts to fill
+      const beat = G.unisonOn ? .5 + .5 * Math.cos(G.beat * Math.PI * 2) : 0, w = (G.unisonOn ? 4.4 + 2.2 * beat : 2.6) * (G.level === 0 ? j.happy : j.gold); q.lineWidth = w; q.strokeStyle = '#ffd23c'; q.strokeRect(w / 2, w / 2, 100 - w, 110 - w); }
     if (j.state === 'work' && j.danger > .5) { const a = (j.danger - .5) * 2, p = .55 + .45 * Math.sin(G.t * lerp(7, 17, a)); q.lineWidth = 5 + a * 6; q.strokeStyle = `rgba(226,47,62,${a * p * .85})`; q.strokeRect(0, 0, 100, 110); }
     q.restore();
     if (j.state === 'work' && j.tag > .02) { const tx = j.tagText; q.save(); q.globalAlpha = Math.min(1, j.tag * 2); q.translate(50, 98 - Math.min(1, j.tag * 2) * 3); q.font = "900 11px 'Londrina Solid',sans-serif"; q.textAlign = 'center'; q.textBaseline = 'middle'; const w = q.measureText(tx).width + 10; K.rr(q, -w / 2, -7.2, w, 14.4, 7.2, '#d3202f'); q.fillStyle = '#fff'; q.fillText(tx, 0, .7); q.restore(); }
@@ -125,20 +125,26 @@
 
   // ---- input ------------------------------------------------------------------------------
   let ptr = null;
+  // Each touch keeps the mapping it started with, so a camera move cannot yank the glove away from the finger.
   const toHand = (px, py) => { // where in the shared 100x110 space is this touch?
-    if (ptr && ptr.cell) { const c = ptr.cell, z = G.cam.z, ox = G.cam.ax + (c.x + B.OX - G.cam.x) * z, oy = G.cam.ay + (c.y + B.OY - G.cam.y) * z; return [clamp((px - ox) / z, 2, 98), clamp((py - oy) / z, 2, 108)]; }
-    return [clamp((px - L.padX) / L.pz + 50, 2, 98), clamp((py - L.padY - 3) / L.pz + 55, 2, 108)];
+    const m = ptr.map, x = (px - m.ox) / m.z, y = (py - m.oy) / m.z, cx = clamp(x, 2, 98), cy = clamp(y, 2, 108);
+    m.ox += (x - cx) * m.z; m.oy += (y - cy) * m.z; return [cx, cy]; // past the edge the anchor comes along, so turning back works at once
+  };
+  const mapCell = c => ({ z: G.cam.z, ox: G.cam.ax + (c.x + B.OX - G.cam.x) * G.cam.z, oy: G.cam.ay + (c.y + B.OY - G.cam.y) * G.cam.z });
+  const mapPad = (px, py) => { // on the mat: absolute. Beside it: the glove stays put and moves with the thumb
+    const m = { z: L.pz, ox: L.padX - 50 * L.pz, oy: L.padY + 3 - 55 * L.pz }, x = (px - m.ox) / m.z, y = (py - m.oy) / m.z;
+    if (x < -6 || x > 106 || y < -8 || y > 118) { m.ox = px - hand.x * m.z; m.oy = py - hand.y * m.z; } return m;
   };
   const cellUnder = (px, py) => { const wx = (px - G.cam.ax) / G.cam.z + G.cam.x, wy = (py - G.cam.ay) / G.cam.z + G.cam.y; return G.cells.find(c => wx >= c.x && wx < c.x + B.CW && wy >= c.y && wy < c.y + B.CH); };
   cv.addEventListener('pointerdown', e => {
-    e.preventDefault(); Snd.unlock(); if (ptr) return; G.idle = 0; const x = e.clientX, y = e.clientY;
+    e.preventDefault(); Snd.unlock(); if (ptr) release(); G.idle = 0; const x = e.clientX, y = e.clientY; // the newest finger wins, so a resting palm cannot lock the game
     if (G.mode === 'all') { const c = cellUnder(x, y); if (c) for (let n = 0; n <= Math.min(save.level, 9); n++) { const b = blockOf(n); if ((c.r >> 1) * 2 === b.r && (c.c >> 1) * 2 === b.c) { Snd.event('ui'); startLevel(n); return; } } return; }
     ptr = { id: e.pointerId, cell: null, blind: null, x, y }; try { cv.setPointerCapture(e.pointerId); } catch (_) { }
     if (G.mode === 'end') { if (G.tween) G.tween.t = G.tween.dur; ptr = null; return; }
-    if (G.mode === 'title') { const c = cellUnder(x, y); if (!c || !c.demo) { ptr = null; return; } ptr.cell = c; const p = toHand(x, y); hand.tx = p[0]; hand.ty = p[1]; hand.press = true; hand.land = .05; return; }
+    if (G.mode === 'title') { const c = cellUnder(x, y); if (!c || !c.demo) { ptr = null; return; } ptr.cell = c; ptr.map = mapCell(c); const p = toHand(x, y); hand.tx = p[0]; hand.ty = p[1]; hand.press = true; hand.land = .05; return; }
     if (G.mode !== 'play' && G.mode !== 'ready') { ptr = null; return; }
     if (L.side ? x < L.vw : y < L.padTop) { const c = cellUnder(x, y); if (c && c.job && !c.out) { const z = G.cam.z, rx = G.cam.ax + (c.x + B.OX + 90 - G.cam.x) * z, ry = G.cam.ay + (c.y + B.OY + 9 + c.blind * 110 - G.cam.y) * z; if (c.canBlind && Math.hypot(x - rx, y - ry) < Math.max(24, 14 * z)) { ptr.blind = c; ptr.y0 = y; ptr.b0 = c.blind; c.hint = 0; begin(); Snd.event('touch', { power: .3 }); return; } ptr.cell = c; } }
-    begin(); const p = toHand(x, y); hand.tx = p[0]; hand.ty = p[1]; hand.press = true; hand.land = Math.hypot(p[0] - hand.x, p[1] - hand.y) > 6 ? .075 : .03;
+    begin(); ptr.map = ptr.cell ? mapCell(ptr.cell) : mapPad(x, y); const p = toHand(x, y); hand.tx = p[0]; hand.ty = p[1]; hand.press = true; hand.land = Math.hypot(p[0] - hand.x, p[1] - hand.y) > 6 ? .075 : .03;
   });
   addEventListener('pointermove', e => {
     if (!ptr || e.pointerId !== ptr.id) return; const x = e.clientX, y = e.clientY; ptr.x = x; ptr.y = y;
@@ -162,25 +168,26 @@
   }
 
   // ---- level flow ---------------------------------------------------------------------------
-  function putJob(c, d, opts = {}) { c.job = MH.makeJob(d.t, { seed: (opts.seed ?? G.level * 10 + d.at) + 1, need: d.need, flip: d.flip, look: opts.look, pace: opts.pace ?? 1, grace: opts.grace ?? 3 }); c.def = d; c.demo = false; c.dropping = 0; c.opening = false; c.out = null; c.outT = 0; c.frozen = false; c.sheet = null; c.back = null; c.blind = 0; c.canBlind = !!opts.blind; c.hint = 0; c.pop = 0; return c; }
+  function putJob(c, d, opts = {}) { c.job = MH.makeJob(d.t, { seed: (opts.seed ?? G.level * 10 + d.at) + 1, need: d.need, flip: d.flip, look: opts.look, win: opts.win, tame: opts.tame, pace: opts.pace ?? 1, grace: opts.grace ?? 3 }); c.def = d; c.demo = false; c.dropping = 0; c.opening = false; c.out = null; c.outT = 0; c.frozen = false; c.sheet = null; c.back = null; c.blind = 0; c.canBlind = !!opts.blind; c.hint = 0; c.pop = 0; return c; }
   // The tenants change from floor to floor: count how often this kind of job has come up already.
   const lookOf = (n, t) => { let k = 0; for (let i = 0; i < n; i++) k += MH.LEVELS[i].jobs.filter(d => d.t === t).length; return k; };
   function freeze(c) { c.frozen = true; c.sheet = null; c.back = null; }
   function clearTouch() { hand.press = hand.down = false; ptr = null; }
   function startLevel(n) {
     hideUI(); G.level = n; G.lv = MH.LEVELS[n]; G.shift = null; const first = G.mode; closeDemo(); for (const c of G.live) if (!c.frozen) freeze(c);
-    G.blk = blockOf(n); G.live = G.lv.jobs.map(d => putJob(cellAt(G.blk, d.at), d, { blind: G.lv.blind || n > 4, pace: G.lv.pace, look: lookOf(n, d.t), grace: d.late ? 6 : 3.2 }));
+    G.blk = blockOf(n); G.live = G.lv.jobs.map(d => putJob(cellAt(G.blk, d.at), d, { blind: G.lv.blind || n > 4, pace: G.lv.pace, look: lookOf(n, d.t), win: G.lv.win && G.lv.win[d.t], tame: n === 0, grace: d.late ? 6 : 3.2 }));
     const names = G.lv.jobs.filter(d => d.t !== 'painter').map(d => MH.NAMES[d.t]); for (const c of G.live) c.job.title = `Untitled (${names.join(', ')})`;
-    Object.assign(G, { complaints: 0, time: 0, unison: 0, uTotal: 0, best: 0, unisonNeed: G.lv.hold, moveGot: null, ghost: 0, ghostT: 0, revealed: true, trace: [], solo: null, quota: Math.max(1, G.lv.jobs.filter(d => d.t !== 'burglar').length - 1) });
+    Object.assign(G, { complaints: 0, time: 0, unison: 0, uTotal: 0, best: 0, unisonNeed: G.lv.hold, moveGot: null, ghost: 0, ghostT: 0, revealed: true, trace: [], solo: null, stuck: 0, sum: 0, quota: 0 });
+    const real = G.lv.jobs.filter(d => d.t !== 'burglar').length; G.quota = real > 2 ? real - 1 : real; G.lives = real - G.quota + 1; // how many complaints it takes to be sent home
     if (n === 0) { G.solo = G.live[0]; G.revealed = false; G.live[1].hidden = true; }
     clearTouch(); G.mode = 'pan'; G.padHide = first === 'result' ? 0 : 1; Snd.music('play'); slips(); $('floor').textContent = G.lv.name; $('bar').className = 'on';
     const d0 = G.dusk ?? 0; G.duskFrom = d0; G.duskTo = n; go(G.solo ? viewCell(G.solo) : viewBlock(G.blk), first === 'title' || first === 'all' ? 2.1 : 1.5, () => { for (const c of G.shut || []) if (c.demo) { c.demo = false; restoreCell(c); } G.shut = null; G.mode = 'ready'; G.idle = 0; hand.x = hand.tx = 74; hand.y = hand.ty = 98; $('ad').innerHTML = ''; const p = document.createElement('p'); p.textContent = G.lv.ad; $('ad').append(p); $('ad').className = 'on'; });
   }
   function startShift(daily) {
     hideUI(); const seed = daily ? hash('block' + dayKey()) : (Math.random() * 1e9) | 0; closeDemo(true); for (const c of G.live) if (!c.frozen) freeze(c);
-    G.shift = { r: rng(seed), done: 0, daily, wave: 0, pace: 1, t: 0 }; G.level = 10; G.lv = { name: daily ? 'Today\u2019s block' : 'Double shift', ad: daily ? 'Everyone gets this building today. Three complaints and you go home. Compare excuses.' : 'No clocking off. Three complaints and you go home.', move: '', path: MH.LEVELS[2].path, jobs: [] };
+    G.lives = 3; G.shift = { r: rng(seed), done: 0, daily, wave: 0, pace: 1, t: 0 }; G.level = 10; G.lv = { name: daily ? 'Today\u2019s block' : 'Double shift', ad: daily ? 'Everyone gets this building today. Three complaints and you go home. Compare excuses.' : 'No clocking off. Three complaints and you go home.', move: '', path: MH.LEVELS[2].path, jobs: [] };
     G.seedBack = G.seed; G.seed = daily ? 1 + seed % 3 : 3 - ((Math.random() * 3) | 0); buildCells(); G.blk = { c: G.shift.r.pick([0, 2]), r: 2 * G.shift.r.int(1, 3) }; G.live = []; for (let i = 0; i < 2; i++) hire(cellAt(G.blk, [0, 3][i]));
-    Object.assign(G, { complaints: 0, time: 0, unison: 0, uTotal: 0, best: 0, unisonNeed: 6, moveGot: null, ghost: 0, revealed: true, trace: [], solo: null }); clearTouch(); G.mode = 'pan'; G.padHide = 1; G.duskTo = 5; G.duskFrom = 5; Snd.music('play'); slips(); $('floor').textContent = '0 jobs'; $('bar').className = 'on';
+    Object.assign(G, { complaints: 0, time: 0, unison: 0, uTotal: 0, best: 0, unisonNeed: 6, moveGot: null, ghost: 0, revealed: true, trace: [], solo: null, stuck: 0, sum: 0 }); clearTouch(); G.mode = 'pan'; G.padHide = 1; G.duskTo = 5; G.duskFrom = 5; Snd.music('play'); slips(); $('floor').textContent = '0 jobs'; $('bar').className = 'on';
     G.cam = { ...viewBlock({ c: G.blk.c, r: 0 }), y: -160 }; go(viewBlock(G.blk), 1.8, () => { G.mode = 'ready'; $('ad').innerHTML = ''; const p = document.createElement('p'); p.textContent = G.lv.ad; $('ad').append(p); $('ad').className = 'on'; });
   }
   // Double shift hiring: a shuffle bag with no repeats on screen, mirrored rooms, slowly rising pace.
@@ -226,15 +233,16 @@
       stepHand(dt); G.half = !G.half; if (G.half) for (const c of G.live) demoStep(c, dt * 2); return; }
     stepHand(dt);
     const on = G.mode === 'play'; const rest = { x: hand.x, y: hand.y, vx: 0, vy: 0, speed: 0, avg: 0, down: false };
-    let open = 0, pleased = 0; const boost = 1 + Math.min(.5, G.unison * .08);
+    let open = 0, pleased = 0; const boost = 1 + Math.min(1.5, G.unison * .4);
     for (const c of G.live) { if (c.frozen || !c.job) continue; if (c.out) c.outT += dt; c.pop = Math.max(0, c.pop - dt * 3);
-      if (c.opening) { c.blind = damp(c.blind, -.02, 5, dt); if (c.blind <= 0) { c.blind = 0; c.opening = false; } } else if (c.dropping) c.blind = Math.min(1, c.blind + dt * 5); else if (!(ptr && ptr.blind === c) && c.blind > 0) c.blind = damp(c.blind, 0, 14, dt);
+      if (c.opening) { c.blind = damp(c.blind, -.02, 5, dt); if (c.blind <= 0) { c.blind = 0; c.opening = false; c.settle = .5; } } else if (c.dropping) c.blind = Math.min(1, c.blind + dt * 5); else if (!(ptr && ptr.blind === c) && c.blind > 0) c.blind = damp(c.blind, 0, 14, dt);
       const active = on && !c.hidden; if (!active && c.job.state === 'work') { c.job.graceT = Math.max(c.job.graceT, .5); }
-      c.job.boost = boost; const j = c.job, p0 = j.progress, h0 = j.heat; j.step(dt, (active || (on && c.hidden)) && !(ptr && ptr.blind) ? hand : rest);
+      c.job.boost = boost; const j = c.job, p0 = j.progress, h0 = j.heat; c.settle = Math.max(0, (c.settle || 0) - dt);
+      j.step(dt, (active || (on && c.hidden)) && !(ptr && ptr.blind) && !c.opening && !c.settle ? hand : rest);
       if (c.hidden) { j.progress = p0; j.heat = h0; j.danger = 0; j.events.length = 0; } // next door has been getting every stroke all along; it just hasn't counted yet
       if (j.events.length) jobEvents(c);
       if (c.job.type === 'burglar' && c.job.state === 'work' && on) c.hint = c.job.progress > .1 || G.time > 5 ? .5 + .5 * Math.sin(G.t * 6) : 0;
-      if (active && c.job.state === 'work' && c.job.type !== 'burglar') { open++; if (c.job.content > 0) pleased++; }
+      if (active && c.job.state === 'work' && c.job.type !== 'burglar') { open++; if (G.level === 0 ? c.job.content > 0 : c.job.glad) pleased++; }
     }
     if (!on) return; G.time += dt; if (G.shift) { G.shift.t += dt; G.shift.pace = 1.1 + Math.min(3, G.shift.done * .085); }
     if (!G.revealed && G.live[0].job.progress > .3) reveal();
@@ -242,7 +250,8 @@
     if (G.unisonOn) { G.unison += dt; G.uTotal += dt; G.best = Math.max(G.best, G.unison); if (!was) Snd.event('unison', { n: 1 }); if (!G.moveGot && G.unison >= G.unisonNeed) nameMove(); }
     else if (open < 2 && G.live.length > 1) G.unison = Math.max(0, G.unison - dt * .5); else G.unison = Math.max(0, G.unison - dt * 2.4);
     if (G.shift) { for (const c of G.live) if (c.out && c.outT > (c.out === 'refused' ? 6 : 2)) { if (c.blind < 1) { if (!c.dropping) { c.dropping = 1; Snd.event('blindDown', { pan: panOf(c), power: .5 }); } } else if (c.outT > (c.out === 'refused' ? 7 : 2.7)) { c.dropping = 0; hire(c); } } const want = G.shift.done >= 5 ? 4 : G.shift.done >= 1 ? 3 : 2; if (G.live.length < want) { const f = [0, 1, 2, 3].map(a => cellAt(G.blk, a)).find(c => !c.job); if (f) hire(f); } if (G.complaints >= 3 && !G.ending) endLevel(); return; }
-    if (G.complaints >= 3 || G.live.every(c => c.out)) { if (!G.ending) endLevel(); }
+    const hope = G.live.filter(c => c.job.type !== 'burglar' && (!c.out || c.out === 'done')).length >= G.quota;
+    if (G.complaints >= G.lives || !hope || G.live.every(c => c.out)) { if (!G.ending) endLevel(); }
   }
   const dayKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
   function nameMove() {
@@ -254,18 +263,19 @@
   function endLevel() {
     const run = G.run; G.ending = true; clearTouch(); G.unisonOn = false; const done = G.live.filter(c => c.out === 'done').length;
     setTimeout(() => { if (G.run !== run || G.mode !== 'play') return; G.ending = false; G.mode = 'result'; for (const c of G.live) if (!c.out && c.job.state === 'work') { c.job.state = 'idle'; }
-      G.shift ? shiftResult() : result(done >= G.quota && G.complaints < 3, done); }, 1500);
+      G.shift ? shiftResult() : result(done >= G.quota && G.complaints < G.lives, done); }, 1500);
   }
   const pick = (a, n) => a[Math.abs(n) % a.length];
   function notesFor(max = 2) { const rank = { bad: 0, refused: 1, done: 2 }; return G.live.filter(c => c.out && MH.NOTES[c.job.type]).sort((a, b) => (rank[a.out] - rank[b.out]) || (a.job.type === 'burglar' ? -1 : 0)).slice(0, max).map(c => { const arr = MH.NOTES[c.job.type][c.out === 'done' ? 'good' : c.out]; const idx = c.out === 'bad' && c.job.type === 'cat' ? (c.job.kind === 'scratch' ? 1 : 0) : c.out === 'bad' && c.job.type === 'soup' ? (c.job.why === 'TOO FAST' ? 1 : 0) : c.i + G.fails + (save.stamps[G.level] ? 1 : 0); return arr && arr.length ? { text: pick(arr, idx), flat: 40 - c.i } : null; }).filter(Boolean); }
-  function noteEls(list) { const box = $('notes'); box.innerHTML = ''; for (const n of list) { const d = document.createElement('div'); d.className = 'note'; const p = document.createElement('p'); p.textContent = n.text; const s = document.createElement('span'); s.textContent = 'Flat ' + n.flat; d.append(p, s); box.append(d); } }
+  function noteEls(list) { const box = $('notes'); box.innerHTML = ''; for (const n of list) { const d = document.createElement('div'); d.className = 'note'; const p = document.createElement('p'); p.textContent = n.text; const s = document.createElement('span'); s.textContent = typeof n.flat === 'number' ? 'Flat ' + n.flat : n.flat; d.append(p, s); box.append(d); } }
   function result(won, done) {
     const shut = G.live.filter(c => c.out === 'refused' && c.job.type !== 'burglar').length, bad = G.live.filter(c => c.out === 'bad').length, st = (G.complaints === 0 && !shut ? 1 : 0) | (G.time <= G.lv.par ? 2 : 0) | (G.moveGot ? 4 : 0);
     if (won) { G.fails = 0; save.stamps[G.level] = (save.stamps[G.level] || 0) | st; if (G.level === save.level) save.level = Math.min(10, save.level + 1); for (const c of G.live) if (c.out) save.after[c.i] = { t: c.job.type, s: c.job.seed, o: c.out, k: c.job.kind, w: c.job.why || '', f: c.job.flip ? 1 : 0, l: c.job.look, n: c.job.title, img: c.job.type === 'painter' ? shot(c.job) : undefined, nk: c.job.nicks }; store(); } else G.fails++;
     save.longest = Math.max(save.longest || 0, G.best); Snd.event(won ? 'floorClear' : 'gameOver'); Snd.music('result');
     $('rt').textContent = won ? !shut && !bad ? `${G.lv.name}: all satisfied` : `${done} satisfied, ${[bad && bad + ' not speaking to you', shut && shut + ' turned down'].filter(Boolean).join(', ')}` : 'You have been asked to leave';
     const names = [['All satisfied', st & 1], ['On time', st & 2], ['In unison', st & 4]]; const box = $('stamps'); box.innerHTML = ''; names.forEach(([n, ok], i) => { const s = document.createElement('span'); s.className = ok && won ? 'got' : ''; s.style.animationDelay = .25 + i * .22 + 's'; s.textContent = n; box.append(s); if (ok && won) setTimeout(() => G.mode === 'result' && Snd.event('star', { n: i + 1 }), 300 + i * 220); });
-    $('stat').textContent = G.best >= 1 ? `Everyone content for ${G.best.toFixed(1)} seconds` : 'Nobody was happy at the same time'; noteEls(notesFor());
+    $('stat').textContent = G.best >= 1 ? `Everyone content for ${G.best.toFixed(1)} seconds` : 'Nobody was happy at the same time';
+    const worst = G.live.find(c => c.out === 'bad' || (c.out === 'refused' && c.job.why === 'HALF DONE')), tip = !won && worst ? MH.TIPS[worst.job.why] : won && G.level < 3 && (G.level === 0 || !G.moveGot) ? MH.TIPS.unison : ''; noteEls(tip ? [{ text: tip, flat: 'Office' }, ...notesFor(1)] : notesFor());
     $('next').textContent = won ? (G.level === 9 ? 'Up to the roof' : 'Next floor') : 'Try again'; $('next').onclick = () => { Snd.event('ui'); Snd.unlock(); won ? (G.level === 9 ? finale() : startLevel(G.level + 1)) : startLevel(G.level); }; $('again').textContent = won ? 'Redo floor' : 'Whole block'; $('again').onclick = () => { Snd.event('ui'); won ? startLevel(G.level) : showAll(); }; showCard();
   }
   function showCard() { $('result').className = 'on'; if (L.side) return; const h = $('result').offsetHeight, av = G.H - h - L.top - (innerWidth >= 700 ? 8 : 0), z = Math.min(L.z, av / (B.CH * 2)); go({ ...viewBlock(G.blk), z, ay: L.top + av / 2 }, .55); }
@@ -292,7 +302,7 @@
       $('endt').textContent = bits.join(', '); $('end').className = 'on'; go(viewAll($('end').offsetHeight), 1.1); }))));
   }
 
-  function slips(hit) { const b = $('slips'); b.innerHTML = ''; for (let i = 0; i < 3; i++) { const s = document.createElement('i'); if (i < G.complaints) s.className = hit && i === G.complaints - 1 ? 'on hit' : 'on'; b.append(s); } b.setAttribute('aria-label', `${G.complaints} of 3 complaints`); }
+  function slips(hit) { const b = $('slips'); b.innerHTML = ''; for (let i = 0; i < G.lives; i++) { const s = document.createElement('i'); if (i < G.complaints) s.className = hit && i === G.complaints - 1 ? 'on hit' : 'on'; b.append(s); } b.setAttribute('aria-label', `${G.complaints} of ${G.lives} complaints`); }
 
   // ---- main loop: fixed-step simulation, drawn once per frame ----------------------------------
   const STEP = 1 / 120; let last = 0, acc = 0, slow = 0, frames = 0; G.beat = 0;
@@ -308,7 +318,8 @@
     if (G.stop > 0) G.stop -= dt; else { acc += dt * G.speed; let n = 0; while (acc >= STEP && n++ < 16) { step(STEP); acc -= STEP; } if (n >= 16) acc = 0; } // hit stop pauses the rooms, never the input
     if (G.mode === 'play' || G.mode === 'ready') {
       G.trace.push({ x: hand.x, y: hand.y, d: hand.down, t: G.t }); while (G.trace.length && G.t - G.trace[0].t > 2.4) G.trace.shift();
-      G.idle = hand.press ? 0 : G.idle + dt; const want = !hand.press && G.idle > (G.level === 0 && G.mode === 'ready' ? .5 : G.fails > 1 ? 1.2 : 6) ? 1 : 0; G.ghost = damp(G.ghost || 0, want, want ? 4 : 16, dt); if (want) G.ghostT += dt; else if (G.ghost < .02) G.ghostT = 0;
+      G.idle = hand.press ? 0 : G.idle + dt; const sum = G.live.reduce((q, c) => q + (c.job ? c.job.progress : 0), 0); G.stuck = sum > G.sum + 1e-6 || G.mode !== 'play' ? 0 : G.stuck + dt; G.sum = sum;
+      const want = (!hand.press && G.idle > (G.level === 0 && G.mode === 'ready' ? .5 : G.fails > 1 ? 1.2 : 6)) || (!G.shift && G.stuck > 4) ? 1 : 0; G.ghost = damp(G.ghost || 0, want, want ? 4 : 16, dt); if (want) G.ghostT += dt; else if (G.ghost < .02) G.ghostT = 0;
     }
     if (G.mode === 'end' || G.mode === 'all') { G.rr = ((G.rr || 0) + 1) % 40; for (let i = 0; i < 40; i += 8) { const c = G.cells[(G.rr + i) % 40]; if (c.job && c.frozen && c.out !== 'refused' && Math.abs((c.y - G.cam.y) * G.cam.z + G.cam.ay - G.H / 2) < G.H) { c.job.step(.12, { x: 0, y: 0, vx: 0, vy: 0, speed: 0, avg: 0, down: false }); c.job.events.length = 0; if (G.mode === 'end') c.sheet = null; } } }
     const rooms = G.mode === 'play' ? G.live.filter(c => c.job.state === 'work' && !c.hidden && !c.opening).map(c => { const j = c.job; return { type: j.type, pan: panOf(c), touch: j.touch, speed: hand.speed, vx: hand.vx * (j.flip ? -1 : 1), vy: hand.vy, happy: j.happy, danger: j.danger, progress: j.progress }; }) : []; Snd.frame(dt, rooms, hand);
