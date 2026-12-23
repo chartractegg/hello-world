@@ -22,8 +22,8 @@ const FORMS = {
   // flat-topped thorn tree: an umbrella that grew
   thorn(B, id, base, r, R) {
     const H = 3.4 + 1.8 * r(), lean = (r() - .5) * .8;
-    for (let i = 0; i < 46; i++) { const t = r(), k = i % 3; const sp = [(k - 1) * 1.25 * t * t * R + lean * t, t * H * .92, Math.sin(k * 2.1) * t * t * R];
-      B.add(id, base, sp, norm([(k - 1) * .5 * t + lean * .2, 1, Math.sin(k * 2.1) * .4 * t]), norm([r() - .5, .1, r() - .5]), 0, .3 + .5 * r(), .55, .06 * (1.3 - t)); }
+    for (let i = 0; i < 110; i++) { const t = r(), k = i % 3; const sp = [(k - 1) * 1.25 * t * t * R + lean * t, t * H * .92, Math.sin(k * 2.1) * t * t * R];
+      B.add(id, base, sp, norm([(k - 1) * 2.5 * t * R + lean, H * .92, Math.sin(k * 2.1) * 2 * t * R]), norm([r() - .5, .1, r() - .5]), 0, .3 + .5 * r(), .62, .085 * (1.25 - t)); }
     const lay = 2 + (r() * 2 | 0);
     for (let i = 0; i < 300; i++) { const q = i % lay, a = r() * 6.283, rr = Math.sqrt(r()) * R * (1.7 - q * .35), y = H + q * .55 + .32 * (1 - (rr / (R * 1.7)) ** 2) * 1.6 + r() * .18;
       const ox = lean + (q - .5) * .9 * (id % 2 ? 1 : -1); const n = norm([Math.cos(a) * rr * .5, 1, Math.sin(a) * rr * .5]);
@@ -74,7 +74,7 @@ const FORM_VERT = /* glsl */`
     vec3 dir = normalize(mix(dir0, iDir.xyz, ks) + vec3(cos(sa*3.), sin(sa*2.), sin(sa*3.))*sin(ks*3.14159)*.7);
     float len = iLoc.w*mix(.55,1.,ks), t = position.y;
     vec3 view = normalize(cameraPosition-p0), sd = normalize(cross(dir,view));
-    vec3 wp = p0 + dir*len*(t-.35*ks) + sd*position.x*iDir.w*(1.+.4*(1.-ks));
+    vec3 wp = p0 + dir*len*(t-.35*ks) + sd*position.x*mix(min(iDir.w,.020), iDir.w, smoothstep(.1,.9,ks));   // lying, it is only straw
     float d = -iBase.z; int slot = int(iNor.w); float sh = fract(iNor.w);
     vec3 c = palMix(d, slot)*(.74+.42*sh); if (slot==1) c = mix(c, palMix(d,2), .20*t);
     vec3 loose = palMix(d,4)*(.75+.25*rnd); c = mix(loose, c, smoothstep(.2,.9,ks));

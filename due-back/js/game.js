@@ -7,6 +7,7 @@ import { Walker, PARTS } from './walker.js';
 import { People, OWNERS, LOOKS, YOU } from './people.js';
 import { StepMemory } from './attention.js';
 import { Arcs } from './arcs.js';
+import { Puffs } from './puffs.js';
 import { createAudio } from './audio.js';
 import { UI } from './ui.js';
 import { REGIONS, buildTrail, regionAt, palAt, pathX, heading, height, footY, water } from './world.js';
@@ -27,7 +28,7 @@ export class Game {
     this.field = new Field(this.quality); this.scene.add(this.field.group); this.forms = new Forms(this.quality); this.scene.add(this.forms.group);
     this.figs = new Figures(LOOKS); this.scene.add(this.figs.mesh);
     this.walker = new Walker(this.scene, this.figs); this.people = new People(this.scene, this.figs, this.walker);
-    this.prints = new Prints(); this.scene.add(this.prints.mesh); this.arcs = new Arcs(); this.scene.add(this.arcs.mesh);
+    this.prints = new Prints(); this.scene.add(this.prints.mesh); this.arcs = new Arcs(); this.scene.add(this.arcs.mesh); this.puffs = new Puffs(); this.scene.add(this.puffs.mesh); this.born = new Map(); this.pc = [0, 1, 2, 3].map(() => new THREE.Color());
     this.trail = buildTrail(); this.people.addStones(this.trail);
     this.audio = opts.noAudio ? new Proxy({}, { get: () => () => {} }) : createAudio(); this.ui = new UI(this); this.mem = new StepMemory();
     this.idx = 0; this.region = 0; this.state = 'title'; this.world = 0; this.activity = 0; this.actTo = 0; this.now = 0; this.lastTap = -9; this.tau = .47;
@@ -115,6 +116,7 @@ export class Game {
   wake(beats) { this.awake = Math.max(.38, beats * this.tau) + (this.walker.leap ? this.walker.leap.T : 0); this.actTo = 1; this.activity = Math.max(this.activity, .85); }
   landed(p, side, s) {
     const open = this.region === 5, e = (open ? 3.0 : 2.2) + 5.2 * this.accord * s; this.field.front.seed(p.x, p.z, e, side === 'B' ? 1.2 : .62); this.shake = Math.max(this.shake, side === 'B' ? .5 : .07 * s);
+    const c = this.pc; palAt(-p.z, 1, c[0]); palAt(-p.z, 2, c[1]); palAt(-p.z, 4, c[2]); palAt(-p.z, 3, c[3]); this.puffs.burst(p, side === 'B' ? 46 : 7 + s * 9 | 0, side === 'B' ? 1.9 : .75 + s * .35, c, this.world, this.walker.vel);
     if (side === 'B') { this.audio.step && this.buzz(26); this.stop = .055; }                                             // hit stop on a big landing
     if (this.region === 3 || water(-p.z) > .5) this.audio.setRegion(3);
   }
@@ -173,7 +175,7 @@ export class Game {
     else { while (this.trail[this.idx] && !this.walker.has[PARTS[this.trail[this.idx].region]]) this.idx++; if (this.trail[this.idx - 1]?.last && this.walker.has[PARTS[this.trail[this.idx - 1].region]]) this.idx--; p = this.trail[Math.max(0, this.idx - 1)]; }
     this.field.front.recentre(p.z); this.field.front.restoreBand(-p.z); this.walker.place(p); this.shown = this.idx + 3; this.region = s.state === 'open' ? 5 : this.trail[this.idx].region;
     if (s.state === 'open') this.openNext(s.openD, 'R', this.tau); for (let i = 0; i < 40; i++) this.walker.update(1 / 60, s.state === 'open' ? this.nextOpen : this.trail[this.idx]);
-    this.resumed = true;
+    this.resumed = this.saidRain = this.taughtLeap = true; this.ui.resumed();
   }
   takeSilently(i) { const part = PARTS[i], P = this.walker.parts[part], objs = P.upper ? [P.upper, P.lower] : [P.group]; for (const o of objs) this.people.hold.add(o); this.walker.has[part] = false; this.walker.straw[part] = 1; this.people.tool[i] = P; this.people.done[i] = 1; }
   buzz(p) { try { navigator.vibrate && navigator.vibrate(p); } catch {} }
@@ -202,7 +204,7 @@ export class Game {
     this.people.update(dts, d, -this.camP.z - 4); if (this.state === 'auto') { const F = this.finale; const SL = [[-1.5, .5], [1.5, .9], [-2.5, 2.2], [2.6, 2.5], [.1, 2.9]]; for (let i = 0; i < 5; i++) { const k = clamp((F.n - 9 - i * 3) / 4, 0, 1); if (k > 0) { const q = this.people.along[i] = Math.max(this.people.along[i], .001) + (k > 0 ? rdt * .5 : 0); this.people.walkAlong(i, Math.min(1, q), W, SL[i][0], SL[i][1], rdt); } } }
     if (this.flight) this.updateFlight(rdt);
     this.figs.flush(); this.field.update(dt, W.pos, this.rainLevel(d), 1 - sst(0, .5, a)); this.forms.update(dt, d, (x, z) => { const f = this.field.front; return f.data[f.idx(Math.floor(x / CELL), Math.floor(z / CELL)) * 4] > 60; }, this.state === 'auto' && this.finale.k > .08); this.people.showAll = this.state === 'auto' && this.finale.k > .08;
-    this.updateMood(d); this.updatePrints(); this.arcs.update(this.now, this.finale ? this.finale.k : 0); this.updateCamera(rdt, false);
+    this.updateMood(d); this.updatePrints(); this.puffs.update(this.world); this.arcs.update(this.now, this.finale ? this.finale.k : 0); this.updateCamera(rdt, false);
     this.audio.setActivity(a); this.ui.update(rdt, a); this.renderer.render(this.scene, this.cam); this.watchFps(rdt);
   }
   rainLevel(d) { const v = sst(20, 30, d) * (1 - sst(68, 84, d)); if (v > 0 !== this.rained) { this.rained = v > 0; } if (v > .05 && !this.saidRain) { this.saidRain = true; this.ui.say('It rains when you walk.', 4.2); } this.audio.setRain(v); return v * .9; }
@@ -222,7 +224,7 @@ export class Game {
     const P = this.prints, D = this.done, pulse = .5 + .5 * Math.sin(this.now * 5); let n = 0; const clr = shared.uClear.value; clr.forEach(c => c.z = 0); let ci = 0; P.mesh.material.uniforms.uFar.value = this.finale ? .45 * ease(this.finale.k) : 0;
     const start = this.finale ? 0 : Math.max(0, D.length - 90);
     for (let i = start; i < D.length && n < P.max - 20; i++) { const q = D[i], age = this.world - q.t, lit = q.lit ? Math.exp(-(this.now - q.lit) * 1.6) : 0; P.set(n++, q.x, q.y, q.z, q.yaw, q.foot, 0, Math.max(Math.exp(-age * 2.2) * (.3 + q.u), lit), 1.25 * (q.wrong ? .8 : 1) + lit * .8, q.col); }
-    if (this.state === 'walk' || this.state === 'title') for (let i = this.idx; i < Math.min(this.trail.length, this.shown + 1); i++) { const p = this.trail[i]; if (p.region !== this.trail[this.idx].region) break; const first = i === this.idx, col = colOwner[p.region], sc = first ? 1.95 + .18 * pulse : 1.75; if (ci < 8) clr[ci++].set(p.x, p.z, 1, 0);
+    if (this.state === 'walk' || this.state === 'title') for (let i = this.idx; i < Math.min(this.trail.length, this.shown + 1); i++) { const p = this.trail[i]; if (p.region !== this.trail[this.idx].region) break; const first = i === this.idx, col = colOwner[p.region]; if (!this.born.has(i)) { this.born.set(i, this.now); if (this.state === 'walk') { palAt(p.d, 4, this.pc[2]); this.puffs.burst(p, 5, .7, [this.pc[2], WHITE], this.world, ZERO); } } const ag = Math.min(1, (this.now - this.born.get(i)) / .26), pop = 1 + 1.9 * Math.pow(ag - 1, 3) + .9 * Math.pow(ag - 1, 2), sc = pop * (first ? 1.95 + .18 * pulse : 1.75); if (ci < 8) clr[ci++].set(p.x, p.z, 1, 0);
       if (p.foot === 'B') { const q = p.last ? .17 : .3, c = Math.cos(p.yaw), s = Math.sin(p.yaw); P.set(n++, p.x - q * c, p.y, p.z + q * s, p.yaw, 'L', 1, first ? pulse : 0, sc, col); P.set(n++, p.x + q * c, p.y, p.z - q * s, p.yaw, 'R', 1, first ? pulse : 0, sc, col); if (ci < 8) { clr[ci - 1].set(p.x - q * c, p.z + q * s, 1, 0); clr[ci++].set(p.x + q * c, p.z - q * s, 1, 0); } }
       else P.set(n++, p.x, p.y, p.z, p.yaw, p.foot, 1, first ? pulse : 0, sc, col); }
     const g = this.guess; if (g && (this.state === 'walk' || this.state === 'open' || this.state === 'lift' || this.state === 'auto')) { let gd, base; if (this.state === 'walk') { const l = this.trail[this.idx - 1]; base = l && l.region === this.region ? l.d : null; } else base = this.openD; if (base != null) { gd = base + g.str; const yaw = heading(gd), l = g.lat * g.foot, x = pathX(gd) + l * Math.cos(yaw), z = -gd - l * Math.sin(yaw); P.set(n++, x, footY(x, z), z, yaw, g.foot < 0 ? 'L' : 'R', 2, 1, 1.95, this.region === 5 ? colOwner[5] : GUESSC, .03); if (ci < 8) clr[ci++].set(x, z, .8, 0); } }
@@ -240,7 +242,8 @@ export class Game {
     if (this.state === 'auto') { const F = this.finale; rate = 1.25;                          // swing round to face them, with everything they came through behind
       if (F.n < 4) Object.assign(T, { d: 4.3, h: 2.7, a: 2, y: .9 });
       else { const q = sst(0, .28, F.k), r = sst(.26, .5, F.k), up = sst(.50, .74, F.k) * (1 - sst(.80, .95, F.k)), dn = sst(.80, .95, F.k);
-        Object.assign(T, { yaw: -Math.PI * .955 * q, d: 5.2 + 2.6 * q + 5 * r + 30 * up - 1.5 * dn, h: 2.9 + .4 * q + 3 * r + 44 * up - 1.2 * dn, a: 2 - 3.6 * q - 3 * r - 52 * up + 9 * dn, y: .9 + .5 * q - 5.6 * dn, side: 0 }); } }
+        Object.assign(T, { yaw: -Math.PI * .955 * q, d: 5.2 + 2.6 * q + 5 * r + 30 * up - 1.0 * dn, h: 2.9 + .4 * q + 3 * r + 44 * up - 1.6 * dn, a: 2 - 3.6 * q - 3 * r - 52 * up + 9 * dn, y: .9 + .5 * q - 4.7 * dn, side: 0 }); } }
+    if (this.cam.aspect > 1 && this.state !== 'auto') { T.h *= .74; T.d *= 1.05; T.y += .35; }                 // landscape: lower, closer to eye level
     const k = snap ? 1 : 1 - Math.exp(-dt * rate); for (const n in T) C[n] = C[n] === undefined || snap ? T[n] : C[n] + (T[n] - C[n]) * k;
     const kk = snap ? 1 : 1 - Math.exp(-dt * 5.5); if (snap) this.focus = p.clone(); this.focus.x += (p.x - this.focus.x) * kk; this.focus.z += (p.z - this.focus.z) * (snap ? 1 : 1 - Math.exp(-dt * 8)); this.focY = this.focY === undefined || snap ? W._gy : lerp(this.focY, W._gy + W.air * .22, kk);
     const dir = heading(-p.z - C.a * .4); this.camYaw = this.camYaw === undefined || snap ? dir : lerp(this.camYaw, dir, 1 - Math.exp(-dt * 1.8)); const y = this.camYaw + C.yaw, f = this.focus;
@@ -257,4 +260,4 @@ export class Game {
     if (F.fast >= 7 && !this.grew && this.dpr < this.dprMax) { F.fast = 0; this.grew = true; this.dpr = Math.min(this.dprMax, this.dpr * 1.12); this.resize(); }
   }
 }
-const GUESSC = new THREE.Color(1, 1, 1);
+const GUESSC = new THREE.Color(1, 1, 1), WHITE = new THREE.Color(1, 1, .95), ZERO = V();

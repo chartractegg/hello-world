@@ -4,10 +4,12 @@ const $ = s => document.querySelector(s);
 const TONE = ['light', 'dark', 'dark', 'dark', 'light', 'dark'];
 export class UI {
   constructor(game) { this.g = game; this.cap = $('#say'); this.t = 0; this.blocking = false; this.ringL = $('#ringL'); this.ringR = $('#ringR'); this.region(0); this.rings('L');
-    $('#again').onclick = () => { try { localStorage.removeItem('due-back-1'); } catch {} location.reload(); };
+    const fresh = () => { game.saved = true; try { localStorage.removeItem('due-back-1'); } catch {} location.reload(); }; $('#again').onclick = $('#restart').onclick = fresh;
+    $('#receipt').addEventListener('click', e => { if (!e.target.closest('button')) $('#receipt').classList.toggle('low', e.target.closest('.slip') ? false : undefined); });
     $('#how').onclick = () => { $('#about').hidden = false; $('#receipt').classList.add('under'); }; $('#back').onclick = () => { $('#about').hidden = true; $('#receipt').classList.remove('under'); };
     $('#mute').onclick = e => { e.stopPropagation(); this.muted = !this.muted; game.audio.setMuted(this.muted); $('#mute').setAttribute('aria-pressed', this.muted); $('#mute').textContent = this.muted ? 'Sound on' : 'Sound off'; }; }
-  start() { $('#title').classList.add('gone'); this.taught = 0; }
+  resumed() { $('#title').hidden = true; $('#restart').hidden = false; this.region(this.g.region); this.taught = 8; this.rings('next'); }          // no welcome back: nothing happened in between
+  start() { $('#restart').hidden = true; $('#title').classList.add('gone'); if (this.g.resumed) this.rings(null); else this.taught = 0; }
   region(r) { document.documentElement.dataset.tone = TONE[r]; }
   say(text, secs = 0, big = false) { this.t = secs || 1e9; clearTimeout(this.to); const c = this.cap; if (!text) { c.classList.remove('on'); return; } c.classList.remove('on'); this.to = setTimeout(() => { c.textContent = text; c.classList.toggle('big', big); c.classList.add('on'); }, 140); }
   touch(side, on) { (side === 'L' ? this.ringL : this.ringR).classList.toggle('down', on); }

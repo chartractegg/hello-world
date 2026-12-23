@@ -557,7 +557,7 @@ export function createAudio(externalCtx) {
   // ---- owners: each uses their own tool, on your clock ----
   function ownerTick(part, lvl, pan, i, t) {
     if (lvl < .01) return;
-    const hit = (b, when, g, extra) => play(b, when, { g: g * lvl * .8, pan, wet: .3 * lvl + .12, bus: N.percPan, lp: 1800 + 3500 * lvl, ...extra });
+    const hit = (b, when, g, extra) => play(b, when, { g: g * lvl * .58, pan, wet: .3 * lvl + .12, bus: N.percPan, lp: 1800 + 3500 * lvl, ...extra });
     const h = period * .5, s = i % 8;
     switch (part) {
       case 'kettle':

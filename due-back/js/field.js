@@ -92,7 +92,12 @@ export class Front {
   // at the end the settling runs back along the whole path, so that everything walked is in view
   settleBack(from, to) { for (let i = Math.max(0, from | 0); i < Math.min(1024, to); i++) if (this.band[i] < 90) { this.band[i] = Math.min(90, this.band[i] + 3); this.bandTex.needsUpdate = true; } }
   // rebuild the long view after resuming a saved walk
-  restoreBand(d) { for (let i = 0; i < Math.min(1024, d); i++) this.band[i] = 74 + 9 * Math.sin(i * .3) * Math.sin(i * .11); this.bandTex.needsUpdate = true; }
+  restoreBand(d) {
+    for (let i = 0; i < Math.min(1024, d); i++) this.band[i] = 74 + 9 * Math.sin(i * .3) * Math.sin(i * .11); this.bandTex.needsUpdate = true;
+    for (let r = 0; r < G; r++) { const cz = this.rowTop + r, dd = -cz * CELL; if (dd > d + 1.5) continue; const c0 = Math.floor(pathX(dd) / CELL), w = Math.round((7.5 + 1.6 * Math.sin(dd * .9) + Math.sin(dd * 2.3)) * Math.min(1, (d + 2 - dd) * .35) / CELL);
+      for (let i = -w; i <= w; i++) { const k = this.idx(c0 + i, cz); this.data[k * 4] = 255; this.energy[k] = 4; } }
+    this.tex.needsUpdate = true;
+  }
 }
 
 // ---------------------------------------------------------------- uniforms every world shader shares
@@ -178,7 +183,7 @@ const BLADE_VERT = /* glsl */`
     vec3 wp0 = vec3(p.x+push.x, y0 + up + .01, p.y+push.y);
     vec3 view = normalize(cameraPosition - wp0);
     vec3 sd = normalize(cross(dir, view));
-    float t = position.y, wdt = uWidK*mix(.017,.034,aSeed2.y)*mix(.62,1.,k)*(1.+1.5*onW); len *= smoothstep(1.4,3.6,distance(cameraPosition,wp0));
+    float t = position.y, wdt = uWidK*mix(.017,.034,aSeed2.y)*mix(.62,1.,k)*(1.+1.5*onW); float shy = smoothstep(1.4,3.6,distance(cameraPosition,wp0)); len *= shy; wdt *= smoothstep(0.,.75,vis*shy);
     float bend = t*t*.22*len*(1.-onW);
     vec3 wp = wp0 + dir*len*t + vec3(sin(ang),-.55,-cos(ang))*bend*k + sd*position.x*wdt*(vis>.01?1.:0.);
     if (onW > .5) wp.y += .05*sin(p.x*.9+uTime*1.3)*sin(p.y*1.4-uTime*1.1) + .03 + .02*aSeed2.y;
@@ -289,7 +294,8 @@ function skyMesh() {
         float drift = uTime*.012;
         float warp = vnoise(q*vec2(.9,.8)+drift*2.);
         float br = vnoise(vec2(q.x*1.5+q.y*.5+drift*6.+warp*1.8, q.y*4.2+warp*2.4));
-        float mass = smoothstep(.42,.78, vnoise(q*vec2(.8,1.1)+vec2(drift*3.,3.))+.22*(br-.5));
+        vec2 qm = mat2(.82,.57,-.57,.82)*q*vec2(.8,1.1) + .9*vec2(warp-.5, br-.5);         // turned and bent, or the noise grid shows as a ruled edge
+        float mass = smoothstep(.36,.84, .7*vnoise(qm+vec2(drift*3.,3.)) + .3*vnoise(qm*2.3+7.) + .18*(br-.5));
         vec3 cl = mix(low, lit, .45+.5*br); cl = mix(cl, mix(top,low,.35), smoothstep(.5,.05,br)*.5);
         c = mix(c, cl, mass*.62*smoothstep(.015,.12,h)*(1.-.62*uNight));
         c = mix(c, low, exp(-h*16.)*.8);
