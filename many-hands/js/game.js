@@ -28,11 +28,11 @@
     const W = G.W = innerWidth, H = G.H = innerHeight; G.dpr = Math.min(devicePixelRatio || 1, G.lowRes ? 1.5 : 2);
     cv.width = Math.round(W * G.dpr); cv.height = Math.round(H * G.dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px';
     const st = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0, sb = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0;
-    L.top = st + 48; const bw = B.CW * 2, bh = B.CH * 2, padMin = clamp(H * .28, 150, 215), css = document.documentElement;
+    L.top = st + 48; const bw = B.CW * 2, bh = B.CH * 2, padMin = W > 600 ? clamp(H * .28, 215, 330) : clamp(H * .31, 158, 225), css = document.documentElement;
     L.side = W > H * 1.25 && H < 600; css.classList.toggle('side', L.side); // a phone on its side puts the mat beside the building instead of under it
     L.padW = L.side ? clamp(W * .35, 190, 340) : W; L.vw = L.side ? W - L.padW : W; L.cx = L.vw / 2; L.padLeft = W - L.padW;
     L.z = Math.min(L.vw / (bw + 2), (H - L.top - sb - (L.side ? 0 : padMin)) / bh); L.blockH = L.side ? H - L.top : bh * L.z;
-    L.padTop = L.side ? L.top : L.top + L.blockH; L.padH = H - L.padTop - sb; L.pz = Math.min((L.padH - 18) / 114, (Math.min(L.padW, 520) - 28) / 104, 2.25); L.padX = L.padLeft + L.padW / 2; L.padY = L.padTop + L.padH / 2;
+    L.padTop = L.side ? L.top : L.top + L.blockH; L.padH = H - L.padTop - sb; L.pz = Math.min((L.padH - 18) / 114, (Math.min(L.padW, 520) - 28) / 104, W > 600 && !L.side ? 3 : 2.25); L.padX = L.padLeft + L.padW / 2; L.padY = L.padTop + L.padH / 2;
     L.titleZ = Math.min(L.vw / (B.w + 14), H / 640);
     css.style.setProperty('--pad-top', L.padTop + 'px'); css.style.setProperty('--pad-h', (H - L.padTop) + 'px'); css.style.setProperty('--pad-left', L.padLeft + 'px');
     for (const c of G.cells) c.sheet = null; terrazzo = null; if (!G.tween) G.cam = viewFor(G.mode);
