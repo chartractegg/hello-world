@@ -56,7 +56,8 @@ export class Game {
       case 'meet': this.audio.ui(); break;
       case 'given': if (this.flight === null) { this.leaveOwner(); this.tap(side, x, y); } break;
       case 'open': this.tapOpen(side, x, y); break;
-      case 'lift': case 'silence': if (this.state === 'silence') this.ui.say('Leave them up.', 0, true); this.tapOpen(side, x, y); this.state = 'lift'; this.quiet = 0; break;
+      case 'lift': case 'silence': if (this.open > OPEN_STEPS + 20) break;      // enough: it stops listening
+        if (this.state === 'silence') this.ui.say('Leave them up.', 0, true); this.tapOpen(side, x, y); this.state = 'lift'; this.quiet = 0; break;
       case 'auto': { const d = -this.walker.pos.z + 2 + Math.random() * 6; this.field.front.seed(pathX(d) + (x / innerWidth - .5) * 5, -d, 2.5); break; }
     }
   }
@@ -196,7 +197,7 @@ export class Game {
     if (this.phantomDue > 0) { this.phantomDue -= dt; if (this.phantomDue <= 0 && this.state === 'walk') { const n = this.trail[this.idx]; if (n) this.audio.phantom({ side: n.foot, pan: .1, dist: .6 }); this.phantomDue = 0; } }
     if (this.resumeTo && this.state === 'walk') { this.state = this.resumeTo; this.resumeTo = null; }
     // the ending
-    if (this.state === 'lift' && this.touches.size === 0 && this.now - this.lastTap > this.tau * 1.7) { this.state = 'silence'; this.quiet = 0; this.awake = 0; }
+    if (this.state === 'lift' && (this.touches.size === 0 || this.open > OPEN_STEPS + 20) && this.now - this.lastTap > this.tau * 1.7) { this.state = 'silence'; this.quiet = 0; this.awake = 0; }
     if (this.state === 'silence') { this.quiet += rdt; this.audio.setHeld(Math.max(0, 1 - this.quiet / .9)); if (this.quiet > .7) this.ui.say('', 0); if (this.quiet > 4.0) this.beginAuto(); }
     if (this.state === 'auto') { const F = this.finale; F.wait -= rdt; if (F.wait <= 0) this.autoStep(); F.k = clamp(F.k + (F.n > 4 ? rdt * .035 : 0), 0, 1); this.audio.finale(sst(0, .8, F.k)); if (F.k > .15) this.field.front.settleBack(d * (1 - (F.k - .15) * 2.6), d - 6); }
     if (this.strawing) { const k = this.strawing; W.straw[k] = Math.min(1, W.straw[k] + dt * 1.1); if (W.straw[k] >= 1) this.strawing = null; }
