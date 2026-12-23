@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Many Hands</title>
+<meta name="claude:search" content="Many Hands is a one-finger phone game. A single yellow rubber glove has been hired by every flat in a pastel Polish apartment block at once, so whatever your finger does happens in up to four windows together: stroking a cat, shaving a man, stirring beetroot soup, ironing, rocking a pram. Find the one gesture that suits everybody. A comic action puzzle with ten floors, an endless shift and a daily block.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#a2d0ee">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Londrina+Solid:wght@400;900&family=Patrick+Hand&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="stage" aria-label="The game. Drag with one finger; every glove does the same."></canvas>
+
+<div id="bar"><button id="pause" aria-label="Pause"><i></i><i></i></button><b id="floor"></b><span id="slips" role="img" aria-label="0 of 3 complaints"></span></div>
+<div id="ad" aria-live="polite"></div>
+<div id="move" aria-live="polite"><canvas width="132" height="132"></canvas><span>You found<b></b></span></div>
+
+<section id="title">
+  <p>One glove. Hired by every flat at the same time.</p>
+  <button id="start" class="plate">Start work</button>
+  <nav><button id="extra" hidden>Double shift</button><button id="daily" hidden>Today’s block</button><button id="blockbtn" hidden>All floors</button><button id="movebtn" hidden>Moves</button><button id="mute">Sound on</button></nav>
+</section>
+
+<section id="result" aria-live="polite">
+  <h2 id="rt"></h2><div id="stamps"></div><p id="stat"></p><div id="notes"></div>
+  <nav><button id="again" class="paper">Redo floor</button><button id="next" class="plate">Next floor</button></nav>
+</section>
+
+<section id="all"><p>Tap a floor to do it better</p><button id="allback" class="plate">Back</button></section>
+
+<section id="menu"><div><h2>Tea break</h2><button id="resume" class="plate">Carry on</button><button id="restart" class="paper">Start this floor again</button><button id="mute2" class="paper">Sound on</button><button id="quit" class="paper">Go home</button></div></section>
+
+<section id="moves"><div><h2>Moves you have found</h2><div id="movelist"></div><button id="movesback" class="plate">Back</button></div></section>
+
+<section id="end">
+  <h2>End of shift</h2><p id="endt"></p>
+  <table><caption>Rota for tomorrow</caption><tr><td>Flats 1 to 10</td><td>Claude</td></tr><tr><td>Flats 11 to 20</td><td>Claude</td></tr><tr><td>Flats 21 to 30</td><td>Claude</td></tr><tr><td>Flats 31 to 40</td><td>Claude</td></tr><tr><td>Supervisor</td><td>You</td></tr></table>
+  <button id="endhome" class="plate">Clock off</button>
+</section>
+
+<script src="js/util.js"></script>
+<script src="js/kit.js"></script>
+<script src="js/jobs/base.js"></script>
+<script src="js/jobs/cat.js"></script>
+<script src="js/jobs/soup.js"></script>
+<script src="js/jobs/razor.js"></script>
+<script src="js/jobs/iron.js"></script>
+<script src="js/jobs/pram.js"></script>
+<script src="js/jobs/dog.js"></script>
+<script src="js/jobs/painter.js"></script>
+<script src="js/jobs/burglar.js"></script>
+<script src="js/facade.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
