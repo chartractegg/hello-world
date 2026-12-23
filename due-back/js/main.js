@@ -5,6 +5,8 @@ catch (e) { document.getElementById('load').textContent = 'This needs WebGL 2, w
 window.G = g;
 addEventListener('pointerdown', e => { if (e.target.closest('button,.slip')) return; e.preventDefault(); g.down(e.pointerId, e.clientX, e.clientY); }, { passive: false });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => g.up(e.pointerId));
+// iOS lets sound start only when a finger leaves the glass, never when it lands
+for (const n of ['pointerup', 'touchend']) addEventListener(n, e => { if (g.state !== 'title' && !e.target.closest?.('button')) g.audio.start(); }, { passive: true });
 for (const n of ['touchstart', 'touchmove', 'gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(n, e => { if (!e.target.closest('.slip,button')) e.preventDefault(); }, { passive: false });
 const KEY = { ArrowLeft: 'L', KeyA: 'L', KeyF: 'L', ArrowRight: 'R', KeyD: 'R', KeyJ: 'R', Space: 'B' };
 addEventListener('keydown', e => { const k = KEY[e.code]; if (!k || e.repeat || e.target.closest('button')) return; e.preventDefault(); if (k !== 'R') g.down('k' + e.code + 'L', innerWidth * .22, innerHeight * .8); if (k !== 'L') g.down('k' + e.code + 'R', innerWidth * .78, innerHeight * .8); });

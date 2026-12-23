@@ -1,16 +1,15 @@
 // Words, thumb rings and the receipt.
 import { OWNERS, YOU } from './people.js';
 const $ = s => document.querySelector(s);
-const TONE = ['light', 'dark', 'dark', 'dark', 'light', 'dark'];
 export class UI {
-  constructor(game) { this.g = game; this.cap = $('#say'); this.t = 0; this.blocking = false; this.ringL = $('#ringL'); this.ringR = $('#ringR'); this.region(0); this.rings('L');
+  constructor(game) { this.g = game; this.cap = $('#say'); this.t = 0; this.blocking = false; this.ringL = $('#ringL'); this.ringR = $('#ringR'); this.tone(0, 0); this.rings('L');
     const fresh = () => { game.saved = true; try { localStorage.removeItem('due-back-1'); } catch {} location.reload(); }; $('#again').onclick = $('#restart').onclick = fresh;
     $('#receipt').addEventListener('click', e => { if (e.target.closest('button')) return; clearTimeout(this.rise); this.slip(e.target.closest('.slip') ? true : !this.slipUp); });
     $('#how').onclick = () => { $('#about').hidden = false; $('#receipt').classList.add('under'); }; $('#back').onclick = () => { $('#about').hidden = true; $('#receipt').classList.remove('under'); };
     $('#mute').onclick = e => { e.stopPropagation(); this.muted = !this.muted; game.audio.setMuted(this.muted); $('#mute').setAttribute('aria-pressed', this.muted); $('#mute').textContent = this.muted ? 'Unmute' : 'Mute'; }; }
-  resumed() { $('#title').hidden = true; $('#restart').hidden = false; this.region(this.g.region); this.taught = 8; this.rings('next'); }          // no welcome back: nothing happened in between
+  resumed() { $('#title').hidden = true; $('#restart').hidden = false; this.taught = 8; this.rings('next'); }          // no welcome back: nothing happened in between
   start() { $('#restart').hidden = true; $('#title').classList.add('gone'); if (this.g.resumed) this.rings(null); else this.taught = 0; }
-  region(r) { document.documentElement.dataset.tone = TONE[r]; }
+  tone(d, night) { const t = d < 74 || night > .5 ? 'light' : 'dark'; if (t !== this.toned) document.documentElement.dataset.tone = this.toned = t; }      // lettering follows the sky, not the border
   say(text, secs = 0, big = false) { this.t = secs || 1e9; clearTimeout(this.to); const c = this.cap; if (!text) { c.classList.remove('on'); return; } c.classList.remove('on'); this.to = setTimeout(() => { c.textContent = text; c.classList.toggle('big', big); c.classList.add('on'); }, 140); }
   touch(side, on) { (side === 'L' ? this.ringL : this.ringR).classList.toggle('down', on); }
   rings(mode) { this.mode = mode; const L = this.ringL, R = this.ringR; for (const r of [L, R]) r.className = 'ring'; if (!mode) return; if (mode === 'L') L.classList.add('on', 'ask'); else if (mode === 'R') R.classList.add('on', 'ask'); else if (mode === 'empty') { L.classList.add('on', 'empty'); R.classList.add('on', 'empty'); } else if (mode === 'next') { L.classList.add('on'); R.classList.add('on'); } else { L.classList.add('on', 'ask'); R.classList.add('on', 'ask'); } }

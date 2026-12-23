@@ -29,3 +29,4 @@ button.main{background:var(--red);border-color:var(--red);color:#fff}button:focu
 #about p{margin:0 0 12px}#about .small{font-size:15px;color:#42545c}
 @media (prefers-reduced-motion:reduce){.ring.ask{animation:none}#receipt .slip{transition:none}}
 .grip{display:block;width:44px;height:5px;border-radius:3px;background:#b9c0bf;margin:-8px auto 11px}
+claude-share{flex:0 0 auto;--claude-height:46px;--claude-radius:8px;--claude-color:var(--ink);--claude-background:#fdfdf9;--claude-font-family:var(--sans)}

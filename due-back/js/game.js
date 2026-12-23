@@ -127,7 +127,7 @@ export class Game {
     this.shown = this.idx + 3; if (p.last) this.meet(r);
     const n = this.trail[this.idx]; if (n && n.leap && r === 0 && !this.taughtLeap) { this.taughtLeap = true; this.ui.say('Both thumbs.', 2.2); this.ui.rings('B'); }
   }
-  enterRegion(r) { this.region = r; this.audio.setRegion(r); const say = ['', 'Quick, quick, slow. This is how she walks.', 'One long, one short. The outline is my guess at your next step.', 'He takes his time.', 'He keeps changing his mind.', 'Nobody’s footprints here. Go where you like.'][r]; if (say) this.ui.say(say, 4.6); this.ui.region(r); }
+  enterRegion(r) { this.region = r; this.audio.setRegion(r); const say = ['', 'Quick, quick, slow. This is how she walks.', 'One long, one short. The outline is my guess at your next step.', 'He takes his time.', 'He keeps changing his mind.', 'Nobody’s footprints here. Go where you like.'][r]; if (say) this.ui.say(say, 4.6); }
 
   // ------------------------------------------------------------ giving things back: hold, then lift
   meet(i) { this.state = 'meet'; this.meetI = i; this.hold = 0; this.meetT = 0; this.idleMeet = 0; this.ui.say(['The umbrella. Hold anywhere.', 'The head. Hold.', 'The left leg.', 'The right leg. He never lent it.', 'The breath.'][i], 0); this.ui.rings(i < 2 ? 'hold' : null); }   // told twice, then trusted
@@ -216,7 +216,7 @@ export class Game {
       p0.lerp(p1, e); p0.y += Math.sin(Math.PI * e) * .75; q0.slerp(q1, e); if (o.matrixAutoUpdate) { o.position.copy(p0); o.quaternion.copy(q0); } else o.matrix.compose(p0, q0, V(1, 1, 1)); o.matrixWorldNeedsUpdate = true; if (i === 0) this.flightP = p0.clone(); });
     if (F.t >= 1) this.landGift(); }
   updateMood(d) {
-    shared.uFogD.value = d; const n = sst(256, 284, d) * (1 - sst(322, 346, d)); shared.uNight.value = n; const L = this.lights; const pal = this.tmpC || (this.tmpC = new THREE.Color()); 
+    shared.uFogD.value = d; const n = sst(256, 284, d) * (1 - sst(322, 346, d)); shared.uNight.value = n; this.ui.tone(d, n); const L = this.lights; const pal = this.tmpC || (this.tmpC = new THREE.Color()); 
     L.sun.intensity = lerp(2.6, .85, n); L.sun.color.setHex(0xfff1d6).lerp(palAt(d, 7, pal), n * .8); L.hemi.intensity = lerp(.75, .35, n); L.rim.intensity = lerp(1.1, 1.9, n); this.scene.environmentIntensity = lerp(1, .42, n);
     palAt(d, 6, pal); this.scene.fog.color.setRGB(pal.r, pal.g, pal.b, THREE.SRGBColorSpace);
     this.scene.fog.density = shared.uFogDen.value = lerp(lerp(.0125, .015, n), .0019, this.finale ? sst(0, .5, this.finale.k) : 0); shared.uSpread.value = 1 + (this.finale ? 9 * sst(.2, .75, this.finale.k) : 0);
@@ -239,6 +239,8 @@ export class Game {
     const W = this.walker, T = this.camK, C = this.camNow, p = W.pos; this.stillT = this.activity < .1 ? this.stillT + dt : Math.max(0, this.stillT - dt * 3); const st = sst(.2, 5, this.stillT);
     Object.assign(T, { d: 4.5, h: 4.55, a: 3.2, yaw: -.22, side: 0, y: .5 }); if (this.state === 'title') Object.assign(T, { d: 4.3, h: 2.5, a: 2.0, yaw: .34, y: 1.15 });
     const dd = -p.z - REGIONS[2].end; if (this.state === 'walk' && this.region === 3 && dd > -1 && dd < 8) Object.assign(T, { d: 3.4, h: 1.75, a: 3, y: 1.25 });      // follow through the door
+    if (this.state === 'walk' || this.state === 'open') for (const i of [0, 1, 3, 4]) { const past = -p.z - REGIONS[i].end + 2; if (past < -.5 || past > 10) continue;      // leaving a place
+      if (i === 3) { T.yaw = .30; T.side = .25; } else if (past < 7.2) Object.assign(T, { d: 3.9, h: 1.75, a: 3, y: 1.1, yaw: i === 4 ? -.1 : .12, side: .15 }); }      // round his boat, and under the awnings
     if (this.state === 'walk' || this.state === 'open') { T.yaw += .42 * st; T.h -= 1.1 * st; T.d -= .5 * st; T.d += W.speed * .10; T.a += W.speed * .10; }
     if (this.state === 'meet' || this.state === 'given') { const i = this.meetI; Object.assign(T, { d: 4.4 - this.hold * .35, h: 2.35, a: 1.7, yaw: .16, side: i === 3 ? -1.05 : -.62, y: i === 3 ? .8 : 1.05 }); T.d = (i === 3 ? 6.3 : 5.0) - this.hold * .4; if (i === 3) { T.h = 3.2; T.a = 2.6; } if (this.state === 'given') { T.yaw -= .42 * st; T.a = 2.2; } }
     if (this.state === 'silence') { T.yaw = 0; T.d = 4.3; T.h = 2.7; T.y = .9; } if (this.state === 'lift') { T.d = 4.4; T.h = 3.1; }

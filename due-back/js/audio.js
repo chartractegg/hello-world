@@ -617,6 +617,7 @@ export function createAudio(externalCtx) {
     }
     for (const job of first) job();
     ready = true;
+    applyRegion(); // setRegion() may have been called before start()
     if (offline) later.forEach(j => j());
     else {
       let i = 0;
@@ -746,13 +747,16 @@ export function createAudio(externalCtx) {
     region = r; stepN = 0; slotKey = -1;
     rainLevel = r === 0 ? 1 : 0; // setRain() after this to override
     if (!ready) return;
-    const R = REGIONS[r], t = now();
+    applyRegion();
+    refresh();
+  };
+  function applyRegion() {
+    const R = REGIONS[region], t = now();
     N.retS.gain.setTargetAtTime(1 - R.long, t, .3);
     N.retL.gain.setTargetAtTime(R.long, t, .3);
     N.revTone.frequency.setTargetAtTime(R.tone * .7, t, .3);
     N.tone.frequency.setTargetAtTime(R.tone, t, .1);
-    refresh();
-  };
+  }
 
   api.handover = function (part) {
     if (!ready || !PARTS.includes(part)) return;
