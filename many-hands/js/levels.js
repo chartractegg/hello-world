@@ -14,25 +14,25 @@
   const shave = (x, dur = .5) => [[x, 39, .24, 0], [x, 80, dur, 1]];
 
   MH.LEVELS = [
-    { name: 'Ground floor', ad: 'Wanted: someone to stroke the cat. He will tell you when.', move: 'The slow lap', par: 26,
+    { name: 'Ground floor', ad: 'Wanted: someone to stroke the cat. He will tell you when.', move: 'The slow lap', par: 22, pace: 1, hold: 5,
       jobs: [{ t: 'cat', at: 2, need: .9 }, { t: 'soup', at: 3, need: .7, late: 1 }], path: loop({ rps: .72, left: [25], right: 80, top: 44, bot: 87 }) },
-    { name: 'First floor', ad: 'Wedding at three. Husband unshaven. Soup also in progress.', move: 'The barber\u2019s oval', par: 24,
+    { name: 'First floor', ad: 'Wedding at three. Husband unshaven. Soup also in progress.', move: 'The barber\u2019s oval', par: 16, pace: 1, hold: 4.5,
       jobs: [{ t: 'razor', at: 0 }, { t: 'soup', at: 1, need: .9 }], path: loop({ rps: .8, left: cheeks, right: 80, top: 34, bot: 84 }) },
-    { name: 'Second floor', ad: 'Three flats, one of you. We assume you have a system.', move: 'The house loop', par: 30,
+    { name: 'Second floor', ad: 'Three flats, one of you. We assume you have a system.', move: 'The house loop', par: 24, pace: 1, hold: 5,
       jobs: [{ t: 'cat', at: 0, need: 1 }, { t: 'razor', at: 1 }, { t: 'soup', at: 2, need: 1.1 }], path: loop({ rps: .78, left: cheeks, right: 80, top: 34, bot: 88 }) },
-    { name: 'Third floor', ad: 'Artist seeks movement. Shirt seeks iron. Do not stand still.', move: 'The travelling scribble', par: 30,
+    { name: 'Third floor', ad: 'Artist seeks movement. Shirt seeks iron. Do not stand still.', move: 'The travelling scribble', par: 34, pace: 1, hold: 5,
       jobs: [{ t: 'painter', at: 0, need: 1 }, { t: 'iron', at: 1, need: 1 }, { t: 'soup', at: 3, need: 1 }], path: t => { const cx = 42 + 24 * Math.sin(t * .95), cy = 54 + 22 * Math.sin(t * .52 + 1), a = t * TAU * .85; return { x: cx + 16 * Math.cos(a), y: cy - 17 * Math.sin(a), down: true }; } },
-    { name: 'Fourth floor', ad: 'Gentleman requires help with a stiff dial. Discretion assured. You are free to pull the blind on any job.', move: 'The polite refusal', par: 34, blind: 1,
+    { name: 'Fourth floor', ad: 'Gentleman requires help with a stiff dial. Discretion assured. You are free to pull the blind on any job.', move: 'The polite refusal', par: 28, pace: 1.1, hold: 5, blind: 1,
       jobs: [{ t: 'cat', at: 0, need: 1.1 }, { t: 'soup', at: 1, need: 1.1 }, { t: 'burglar', at: 2 }, { t: 'iron', at: 3, need: .8 }], path: loop({ rps: .74, left: [20, 26, 14], right: 86, top: 40, bot: 86 }) },
-    { name: 'Fifth floor', ad: 'Baby finally asleep. If you wake it you may keep it.', move: 'The barber\u2019s J', par: 38,
+    { name: 'Fifth floor', ad: 'Baby finally asleep. If you wake it you may keep it.', move: 'The barber\u2019s J', par: 26, pace: 1.15, hold: 5,
       jobs: [{ t: 'razor', at: 0 }, { t: 'iron', at: 1, need: .8 }, { t: 'pram', at: 3, need: 1 }], path: way([...shave(20), [44, 84, .5, 1], [22, 88, .5, 1], [40, 82, .4, 1], ...shave(29), [56, 86, .55, 1], [34, 90, .5, 1], [54, 80, .45, 1], ...shave(47), [72, 82, .55, 1], [52, 90, .5, 1], [70, 88, .4, 1], ...shave(38), [66, 86, .55, 1], [88, 78, .5, 1], [70, 68, .45, 1], ...shave(14), [38, 90, .5, 1], [16, 86, .5, 1], [36, 80, .4, 1], ...shave(53), [78, 90, .55, 1], [90, 72, .4, 1], [68, 80, .5, 1]]) },
-    { name: 'Sixth floor', ad: 'Dog needs a firm tug, now and then. Not constantly. He is not a lawnmower.', move: 'Snap and crawl', par: 40,
+    { name: 'Sixth floor', ad: 'Dog needs a firm tug, now and then. Not constantly. He is not a lawnmower.', move: 'Snap and crawl', par: 24, pace: 1.2, hold: 5,
       jobs: [{ t: 'cat', at: 0, need: 1.1 }, { t: 'dog', at: 1, need: 1 }, { t: 'soup', at: 2, need: 1.2 }], path: way([[24, 58, .3, 1, 1], [32, 82, .28, 1, 1], [56, 88, .32, 1, 1], [80, 80, .34, 1, 1], [84, 58, .28, 1, 1], [76, 36, .3, 1, 1], [28, 36, .1, 1, 1]]) },
-    { name: 'Seventh floor', ad: 'Four flats. The painter says take your time. The others do not.', move: 'Tug, shave, lift, wander', par: 48,
+    { name: 'Seventh floor', ad: 'Four flats. The painter says take your time. The others do not.', move: 'Tug, shave, lift, wander', par: 28, pace: 1.5, hold: 4,
       jobs: [{ t: 'razor', at: 0 }, { t: 'dog', at: 1, need: 1 }, { t: 'iron', at: 2, need: .7 }, { t: 'painter', at: 3, need: .95 }], path: (() => { const P = []; const L = [20, 30, 47, 38, 14, 53]; const S = [[78, 84], [60, 66], [84, 76], [40, 86], [70, 90], [30, 84]]; L.forEach((l, i) => { P.push([86, 22 + (i % 3) * 5, .35, 0], [84, 22 + (i % 3) * 5, .12, 1], [22, 20 + (i % 3) * 6, .12, 1, 1], [l, 40, .22, 0], [l, 80, .5, 1], [S[i][0], S[i][1], .45, 1], [S[i][0] * .5 + 10, 70 + (i % 3) * 8, .5, 1], [86, 66 + (i % 3) * 9, .55, 1]); }); return way(P); })() },
-    { name: 'Eighth floor', ad: 'Same nice gentleman, different flat. He says you were recommended.', move: 'The thin oval', par: 46, blind: 1,
+    { name: 'Eighth floor', ad: 'Same nice gentleman, different flat. He says you were recommended.', move: 'The thin oval', par: 26, pace: 1.3, hold: 4, blind: 1,
       jobs: [{ t: 'cat', at: 0, need: 1.1 }, { t: 'pram', at: 1, need: 1.1 }, { t: 'burglar', at: 2 }, { t: 'razor', at: 3 }], path: (() => { const P = []; [20, 30, 47, 38, 14, 53].forEach(l => P.push([l, 39, .24, 0], [l, 81, .52, 1], [84, 88, .72, 1], [58, 72, .4, 1], [34, 84, .4, 1], [82, 88, .66, 1])); return way(P); })() },
-    { name: 'Top floor', ad: 'Everyone. All at once. The roof is open if you need air.', move: 'The full loop', par: 52,
+    { name: 'Top floor', ad: 'Everyone. All at once. The roof is open if you need air.', move: 'The full loop', par: 32, pace: 1.4, hold: 5,
       jobs: [{ t: 'cat', at: 0, need: 1.3 }, { t: 'razor', at: 1 }, { t: 'soup', at: 2, need: 1.4 }, { t: 'dog', at: 3, need: 1.1 }], path: (() => { const P = []; cheeks.forEach(l => P.push([l, 40, .12, 1], [l, 78, .42, 1, 1], [Math.min(60, l + 24), 88, .3, 1, 1], [82, 80, .32, 1, 1], [84, 56, .26, 1, 1], [76, 32, .3, 1, 1], [24, 30, .11, 1, 1])); return way(P); })() }
   ];
   MH.NAMES = { cat: 'Cat', soup: 'Soup', razor: 'Razor', iron: 'Shirt', pram: 'Pram', dog: 'Dog', burglar: 'Safe', painter: 'Self-Portrait' };

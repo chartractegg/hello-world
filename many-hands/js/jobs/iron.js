@@ -12,7 +12,7 @@
       const on = h.down && onBoard(h.x, h.y); this.touch = on ? 1 : 0;
       this.avg = on ? damp(this.avg, h.speed, 3.2, dt) : 160;
       if (on) {
-        if (h.speed > 14) { let n = 0, sum = 0; for (const c of this.cr) { if (c.v > 0) { const dx = (c.x - h.x) / 13, dy = (c.y - h.y) / 8.5; if (dx * dx + dy * dy < 1) { c.v = Math.max(0, c.v - dt * 2.6 / this.need * this.boost); n++; } } sum += c.v; } this.progress = clamp((1 - sum / this.cr.length) / .78); if (n) { this.content = Math.max(this.content, 1.8); this.started = true; if (this.r() < dt * 14) this.steam(h, 1); } else this.content = Math.max(this.content, .35); if (this.progress >= 1) { this.finish(); return; } }
+        if (h.speed > 14) { let n = 0, sum = 0; for (const c of this.cr) { if (c.v > 0) { const dx = (c.x - h.x) / 13, dy = (c.y - h.y) / 8.5; if (dx * dx + dy * dy < 1) { c.v = Math.max(0, c.v - dt * 1.5 / this.need * this.boost); n++; } } sum += c.v; } this.progress = clamp((1 - sum / this.cr.length) / .78); if (n) { this.content = Math.max(this.content, 1.8); this.started = true; if (this.r() < dt * 14) this.steam(h, 1); } else this.content = Math.max(this.content, .35); if (this.progress >= 1) { this.finish(); return; } }
         if (this.avg < 26) { this.scorch += dt / 1.6 * this.pace; this.why = 'STOPPED'; if (!this.cur) { this.cur = { x: h.x, y: h.y, a: 0 }; this.marks.push(this.cur); if (this.marks.length > 8) this.marks.shift(); } this.cur.a = Math.max(this.cur.a, clamp(this.scorch)); if (this.scorch > .3 && this.r() < dt * 22) this.steam(h, 0); }
         else this.cur = null;
       } else this.cur = null;

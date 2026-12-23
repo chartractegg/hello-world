@@ -3,7 +3,7 @@
   const { clamp, lerp, damp, smooth, TAU, mix } = MH, K = MH.Kit;
   const X0 = 9, X1 = 59, Y0 = 41, Y1 = 77, GX = 25, GY = 18, S = 4;
   const jaw = (x, y) => { // foam-able skin
-    const u = (x - 34) / 23, top = 48 - 5 * Math.abs(u), bot = 74.5 - 14 * Math.pow(Math.abs(u), 2.6); return Math.abs(u) < 1 && y > top && y < bot && !(Math.abs(x - 34) < 6.4 && y > 56 && y < 62.5) && !(Math.abs(x - 34) < 6 && y < 51); };
+    const u = (x - 34) / 23, top = 48 - 5 * Math.abs(u), bot = 74.5 - 14 * Math.pow(Math.abs(u), 2.6); return Math.abs(u) < 1 && y > top && y < bot && Math.pow((x - 34) / 8.4, 2) + Math.pow((y - 59.6) / 4.6, 2) > 1 && !(Math.abs(x - 34) < 6 && y < 51); };
   class Razor extends MH.Job {
     constructor(o) {
       super('razor', o); this.nicks = []; this.side = 0; this.cool = 0; this.wince = 0; this.last = null; this.fidget = 0;

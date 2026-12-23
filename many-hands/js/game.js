@@ -28,17 +28,19 @@
     const W = G.W = innerWidth, H = G.H = innerHeight; G.dpr = Math.min(devicePixelRatio || 1, G.lowRes ? 1.5 : 2);
     cv.width = Math.round(W * G.dpr); cv.height = Math.round(H * G.dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px';
     const st = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0, sb = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0;
-    L.top = st + 48; const bw = B.CW * 2, bh = B.CH * 2, padMin = clamp(H * .25, 128, 200);
-    L.z = Math.min(W / (bw + 2), (H - L.top - sb - padMin) / bh); L.blockH = bh * L.z;
-    L.padTop = L.top + L.blockH; L.padH = H - L.padTop - sb; L.pz = Math.min((L.padH - 18) / 114, (Math.min(W, 520) - 28) / 104, 2.25); L.padX = W / 2; L.padY = L.padTop + L.padH / 2;
-    L.titleZ = Math.min(W / (B.w + 14), H / 640);
-    document.documentElement.style.setProperty('--pad-top', L.padTop + 'px'); document.documentElement.style.setProperty('--pad-h', (H - L.padTop) + 'px');
+    L.top = st + 48; const bw = B.CW * 2, bh = B.CH * 2, padMin = clamp(H * .28, 150, 215), css = document.documentElement;
+    L.side = W > H * 1.25 && H < 600; css.classList.toggle('side', L.side); // a phone on its side puts the mat beside the building instead of under it
+    L.padW = L.side ? clamp(W * .35, 190, 340) : W; L.vw = L.side ? W - L.padW : W; L.cx = L.vw / 2; L.padLeft = W - L.padW;
+    L.z = Math.min(L.vw / (bw + 2), (H - L.top - sb - (L.side ? 0 : padMin)) / bh); L.blockH = L.side ? H - L.top : bh * L.z;
+    L.padTop = L.side ? L.top : L.top + L.blockH; L.padH = H - L.padTop - sb; L.pz = Math.min((L.padH - 18) / 114, (Math.min(L.padW, 520) - 28) / 104, 2.25); L.padX = L.padLeft + L.padW / 2; L.padY = L.padTop + L.padH / 2;
+    L.titleZ = Math.min(L.vw / (B.w + 14), H / 640);
+    css.style.setProperty('--pad-top', L.padTop + 'px'); css.style.setProperty('--pad-h', (H - L.padTop) + 'px'); css.style.setProperty('--pad-left', L.padLeft + 'px');
     for (const c of G.cells) c.sheet = null; terrazzo = null; if (!G.tween) G.cam = viewFor(G.mode);
   }
-  const viewBlock = blk => ({ x: (blk.c + 1) * B.CW, y: (blk.r + 1) * B.CH, z: L.z, ax: G.W / 2, ay: L.top + L.blockH / 2 });
-  const viewCell = c => { const z = Math.min((G.W - 12) / B.CW, (L.padTop + 30 - L.top) / B.CH); return { x: c.x + B.CW / 2, y: c.y + B.CH / 2, z, ax: G.W / 2, ay: L.top + (L.padTop - L.top) / 2 }; };
-  const viewTitle = () => ({ x: B.w / 2, y: -222, z: L.titleZ, ax: G.W / 2, ay: Math.max(26, G.H * .045) });
-  const viewAll = () => { const z = Math.min((G.H - 150) / (B.h + 300), G.W / (B.w + 60)); return { x: B.w / 2, y: B.h + 30, z, ax: G.W / 2, ay: G.H - 112 }; };
+  const viewBlock = blk => ({ x: (blk.c + 1) * B.CW, y: (blk.r + 1) * B.CH, z: L.z, ax: L.cx, ay: L.top + L.blockH / 2 });
+  const viewCell = c => { const z = Math.min((L.vw - 12) / B.CW, (L.blockH + (L.side ? 0 : 30)) / B.CH); return { x: c.x + B.CW / 2, y: c.y + B.CH / 2, z, ax: L.cx, ay: L.top + L.blockH / 2 }; };
+  const viewTitle = () => ({ x: B.w / 2, y: -222, z: L.titleZ, ax: L.cx, ay: Math.max(26, G.H * .045) });
+  const viewAll = (foot = 92) => { if (L.side) foot = 6; const z = Math.min((G.H - foot - 34) / (B.h + 260), L.vw / (B.w + 60)); return { x: B.w / 2, y: B.h + 30, z, ax: L.cx, ay: G.H - foot - 8 }; };
   const viewFor = m => m === 'title' ? viewTitle() : m === 'all' || m === 'end' ? viewAll() : G.solo ? viewCell(G.solo) : viewBlock(G.blk || blockOf(0));
   function go(view, dur, then) { G.tween = { a: { ...G.cam }, b: view, t: 0, dur: reduce ? Math.min(dur, .4) : dur, then }; }
 
@@ -62,6 +64,7 @@
     if (G.unisonOn && j.state === 'work') { q.globalAlpha = .1 + .05 * Math.sin(G.t * 12.4); K.rect(q, 0, 0, 100, 110, '#fff6c8'); q.globalAlpha = 1; }
     if (j.state === 'work' && j.danger > .5) { const a = (j.danger - .5) * 2, p = .55 + .45 * Math.sin(G.t * lerp(7, 17, a)); q.lineWidth = 5 + a * 6; q.strokeStyle = `rgba(226,47,62,${a * p * .85})`; q.strokeRect(0, 0, 100, 110); }
     q.restore();
+    if (j.state === 'work' && j.tag > .02) { const tx = j.tagText; q.save(); q.globalAlpha = Math.min(1, j.tag * 2); q.translate(50, 98 - Math.min(1, j.tag * 2) * 3); q.font = "900 11px 'Londrina Solid',sans-serif"; q.textAlign = 'center'; q.textBaseline = 'middle'; const w = q.measureText(tx).width + 10; K.rr(q, -w / 2, -7.2, w, 14.4, 7.2, '#d3202f'); q.fillStyle = '#fff'; q.fillText(tx, 0, .7); q.restore(); }
     if (c.out === 'done' || c.out === 'bad') { const e = clamp((c.outT || 0) * 5), s = lerp(2.4, 1, e), good = c.out === 'done', tx = good ? 'PAID' : j.why || 'COMPLAINT', col = good ? '#1f4fa0' : '#d3202f'; if (e > 0) { q.save(); q.globalAlpha = Math.min(1, e * 1.4); q.translate(good ? 24 : 50, good ? 13 : 95); q.rotate(good ? -.2 : -.07); q.scale(s, s); q.font = `900 ${good ? 12 : 13}px 'Londrina Solid',sans-serif`; q.textAlign = 'center'; q.textBaseline = 'middle'; const w = Math.min(92, q.measureText(tx).width + 9); K.rr(q, -w / 2, -8.4, w, 16.6, 2, 'rgba(255,253,246,.94)'); q.lineWidth = 1.5; q.strokeStyle = col; q.strokeRect(-w / 2 + 1.7, -6.8, w - 3.4, 13.4); q.fillStyle = col; q.fillText(tx, 0, .8, 86); q.restore(); } }
     B.reveal(q);
     const showRing = c.canBlind && j.state === 'work'; if (c.blind > .003 || showRing) B.blind(q, c.blind * 110, BL[c.i % 4], showRing, c.hint || 0);
@@ -82,23 +85,24 @@
     const dusk = MH.duskAt(prog);
     for (const c of G.cells) if (c.x < x1 && c.x + B.CW > x0 && c.y < y1 && c.y + B.CH > y0) {
       const live = c.job && !c.frozen; g.save(); g.translate(c.x, c.y); g.drawImage(sheetOf(c), 0, 0, B.CW, B.CH);
-      if (dusk > .01) { g.globalAlpha = dusk * .34; K.rect(g, 0, 0, B.CW, B.CH, '#38286e'); g.globalAlpha = 1; if (!live) { g.save(); g.translate(B.OX, B.OY); g.globalAlpha = dusk * (n => n - Math.floor(n))(c.i * .618) * .5; K.rect(g, 0, 0, 100, 110, '#ffcf7a'); g.restore(); } }
+      if (dusk > .01) { g.beginPath(); g.rect(0, 0, B.CW, B.CH); g.rect(B.OX, B.OY, 100, 110); g.fillStyle = `rgba(48,34,104,${dusk * .42})`; g.fill('evenodd'); if (!c.job) { const on = (c.i * .618) % 1 > .42; g.fillStyle = on ? `rgba(255,196,96,${dusk * .3})` : `rgba(30,22,72,${dusk * .62})`; g.fillRect(B.OX, B.OY, 100, 110); } }
       if (live) { const p = c.pop > 0 ? 1 + Math.sin(c.pop * 3.14) * .035 : 1, b = G.unisonOn && !reduce ? 1 + .008 * Math.max(0, Math.sin(G.beat * Math.PI * 2)) : 1; g.translate(B.OX + 50, B.OY + 55); g.scale(p * b, p * b); g.translate(-50, -55); room(g, c); }
       g.restore();
     }
-    if (G.mode === 'title') { const s = glove(); for (const c of G.cells) if (c.y < y1 && !c.job) { g.save(); g.beginPath(); g.rect(c.x + B.OX, c.y + B.OY, 100, 110); g.clip(); g.translate(c.x + B.OX + hand.x, c.y + B.OY + hand.y); g.rotate(clamp(hand.vx * .0012, -.5, .5) + Math.sin(t * 7) * (hand.press ? 0 : .22)); g.drawImage(s, -30, -31, 60, 65); g.restore(); } }
+    if (G.mode === 'title') { const s = glove(); for (const c of G.cells) if (c.y < y1 && c.out !== 'refused') { g.save(); g.beginPath(); g.rect(c.x + B.OX, c.y + B.OY, 100, 110); g.clip(); g.translate(c.x + B.OX + hand.x, c.y + B.OY + hand.y); g.rotate(clamp(hand.vx * .0012, -.5, .5) + Math.sin(t * 7) * (hand.press ? 0 : .22)); g.drawImage(s, -30, -31, 60, 65); g.restore(); } }
     if (G.mode === 'all' || G.mode === 'end') overview();
     g.restore();
     if (['ready', 'play', 'result', 'pan', 'reveal'].includes(G.mode)) pad();
   }
   function pad() {
-    const { W, H } = G, y = L.padTop + (G.padHide || 0) * (H - L.padTop + 10), z = L.pz;
-    if (!terrazzo || terrazzo.width !== cv.width) { // lastryko: the stairwell floor of every block in the country
-      const r = rng(7), h = Math.ceil((H - L.padTop + 20) * G.dpr); terrazzo = K.sheet(cv.width, Math.max(1, h)); const q = terrazzo.getContext('2d'); q.scale(G.dpr, G.dpr); K.rect(q, 0, 0, W, h, '#a7a3b5'); const n = Math.min(2600, W * (H - L.padTop) / 90); for (let i = 0; i < n; i++) { const x = r() * W, yy = r() * h / G.dpr, s = 1 + r() * r() * 5; K.poly(q, [x, yy - s, x + s * (.6 + r()), yy - s * .2, x + s * .4, yy + s * .8, x - s * .9, yy + s * .4], r.pick(['#8f8aa2', '#c9c5d3', '#e6e3ea', '#6f6a86', '#bd9aa0', '#d8d5df'])); } K.rect(q, 0, 0, W, 7, '#fdfcf8'); K.rect(q, 0, 7, W, 3, 'rgba(40,25,70,.35)'); K.rect(q, 0, 10, W, 7, 'rgba(40,25,70,.12)');
+    const { H } = G, W = L.padW, hide = G.padHide || 0, x0 = L.padLeft + (L.side ? hide * (W + 10) : 0), y = L.padTop + (L.side ? 0 : hide * (H - L.padTop + 10)), z = L.pz;
+    if (!terrazzo) { // lastryko: the stairwell floor of every block in the country
+      const r = rng(7), h = Math.ceil((H - L.padTop + 20) * G.dpr); terrazzo = K.sheet(Math.ceil(W * G.dpr), Math.max(1, h)); const q = terrazzo.getContext('2d'); q.scale(G.dpr, G.dpr); K.rect(q, 0, 0, W, h, '#a7a3b5'); const n = Math.min(2600, W * (H - L.padTop) / 90); for (let i = 0; i < n; i++) { const x = r() * W, yy = r() * h / G.dpr, s = 1 + r() * r() * 5; K.poly(q, [x, yy - s, x + s * (.6 + r()), yy - s * .2, x + s * .4, yy + s * .8, x - s * .9, yy + s * .4], r.pick(['#8f8aa2', '#c9c5d3', '#e6e3ea', '#6f6a86', '#bd9aa0', '#d8d5df'])); } const lip = (a, b, c) => L.side ? K.rect(q, a, 0, b, h, c) : K.rect(q, 0, a, W, b, c); lip(0, 7, '#fdfcf8'); lip(7, 3, 'rgba(40,25,70,.35)'); lip(10, 7, 'rgba(40,25,70,.12)');
+      q.translate(W / 2, L.padH / 2 + 3); q.scale(z, z); q.translate(-50, -55); K.rr(q, -1.5, .5, 106, 113, 4, 'rgba(40,25,70,.35)'); K.rr(q, -3, -2, 106, 113, 4, '#7a1f38'); K.rr(q, -3, -2, 106, 111.4, 4, '#93294a');
+      for (let i = 0; i < 13; i++) for (let j = 0; j < 14; j++) K.ell(q, 5 + i * 7.5 + (j % 2) * 3.7 - 1.8, 5 + j * 7.7, 1.15, 1.15, '#7a1f38'); K.rect(q, 15, 45, 70, 21, '#93294a'); q.fillStyle = '#7a1f38'; q.font = "900 21px 'Londrina Solid',sans-serif"; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('WITAMY', 50, 56);
     }
-    g.drawImage(terrazzo, 0, y, W, terrazzo.height / G.dpr);
-    g.save(); g.translate(L.padX, y + L.padH / 2 + 3); g.scale(z, z); g.translate(-50, -55);
-    K.rr(g, -1.5, .5, 106, 113, 4, 'rgba(40,25,70,.35)'); K.rr(g, -3, -2, 106, 113, 4, '#7a1f38'); K.rr(g, -3, -2, 106, 111.4, 4, '#93294a'); for (let i = 0; i < 13; i++) for (let j = 0; j < 14; j++) K.ell(g, 5 + i * 7.5 + (j % 2) * 3.7 - 1.8, 5 + j * 7.7, 1.15, 1.15, '#7a1f38');
+    g.drawImage(terrazzo, x0, y, W, terrazzo.height / G.dpr);
+    g.save(); g.translate(x0 + W / 2, y + L.padH / 2 + 3); g.scale(z, z); g.translate(-50, -55);
     // unison fills the border; when it closes, the gesture gets a name
     const u = clamp(G.unison / G.unisonNeed), per = 402; g.lineWidth = 2.4; g.strokeStyle = '#b8486a'; K.rr(g, 1, 2, 98, 105, 3); g.stroke(); if (u > 0) { g.setLineDash([per * u, per]); g.lineWidth = 3.4; g.strokeStyle = '#ffd23c'; K.rr(g, 1, 2, 98, 105, 3); g.stroke(); g.setLineDash([]); }
     // hint: a dotted path and a ghost glove
@@ -110,7 +114,7 @@
   }
   function overview() { // the building is the level select
     for (let n = 0; n < MH.LEVELS.length; n++) { const b = blockOf(n), x = b.c * B.CW, y = b.r * B.CH, open = n <= save.level; if (G.mode === 'end') continue; if (!open) { g.globalAlpha = .5; K.rect(g, x, y, B.CW * 2, B.CH * 2, '#2a2348'); g.globalAlpha = 1; continue; } const cur = n === save.level; if (cur) { g.lineWidth = 9 + Math.sin(G.t * 5) * 3; g.strokeStyle = '#ffd23c'; g.strokeRect(x + 5, y + 5, B.CW * 2 - 10, B.CH * 2 - 10); }
-      const st = save.stamps[n] || 0, cx = x + B.CW, cy = y + B.CH; K.rr(g, cx - 40, cy - 26, 80, 52, 8, '#1f4fa0'); g.lineWidth = 3; g.strokeStyle = '#fff'; K.rr(g, cx - 36, cy - 22, 72, 44, 6); g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = "900 34px 'Londrina Solid',sans-serif"; g.fillText(n ? n : 'P', cx, cy + (cur && !st ? 1 : -4)); for (let i = 0; i < 3; i++) if (st >> i & 1) K.star(g, cx - 18 + i * 18, cy + 15, 6, '#ffd23c'); }
+      const st = save.stamps[n] || 0, cx = x + B.CW, cy = y + B.CH; K.rr(g, cx - 56, cy - 42, 112, 84, 10, '#1f4fa0'); g.lineWidth = 4; g.strokeStyle = '#fff'; K.rr(g, cx - 50, cy - 36, 100, 72, 7); g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = "900 48px 'Londrina Solid',sans-serif"; g.fillText(n ? n : 'P', cx, cy + (cur && !st ? 3 : -10)); if (st || !cur) for (let i = 0; i < 3; i++) K.star(g, cx - 28 + i * 28, cy + 22, 11, st >> i & 1 ? '#ffd23c' : '#4a74bd'); }
   }
 
   // ---- input ------------------------------------------------------------------------------
@@ -126,7 +130,7 @@
     ptr = { id: e.pointerId, cell: null, blind: null, x, y }; try { cv.setPointerCapture(e.pointerId); } catch (_) { }
     if (G.mode === 'title') { hand.press = true; const c = cellUnder(x, y); if (c) ptr.cell = c; const p = toHand(x, y); hand.tx = p[0]; hand.ty = p[1]; return; }
     if (G.mode !== 'play' && G.mode !== 'ready') { ptr = null; return; }
-    if (y < L.padTop) { const c = cellUnder(x, y); if (c && c.job && !c.out) { const z = G.cam.z, rx = G.cam.ax + (c.x + B.OX + 90 - G.cam.x) * z, ry = G.cam.ay + (c.y + B.OY + 9 + c.blind * 110 - G.cam.y) * z; if (c.canBlind && Math.hypot(x - rx, y - ry) < Math.max(24, 14 * z)) { ptr.blind = c; ptr.y0 = y; ptr.b0 = c.blind; c.hint = 0; begin(); Snd.event('touch', { power: .3 }); return; } ptr.cell = c; } }
+    if (L.side ? x < L.vw : y < L.padTop) { const c = cellUnder(x, y); if (c && c.job && !c.out) { const z = G.cam.z, rx = G.cam.ax + (c.x + B.OX + 90 - G.cam.x) * z, ry = G.cam.ay + (c.y + B.OY + 9 + c.blind * 110 - G.cam.y) * z; if (c.canBlind && Math.hypot(x - rx, y - ry) < Math.max(24, 14 * z)) { ptr.blind = c; ptr.y0 = y; ptr.b0 = c.blind; c.hint = 0; begin(); Snd.event('touch', { power: .3 }); return; } ptr.cell = c; } }
     begin(); const p = toHand(x, y); hand.tx = p[0]; hand.ty = p[1]; hand.press = true; hand.land = Math.hypot(p[0] - hand.x, p[1] - hand.y) > 6 ? .075 : .03;
   });
   addEventListener('pointermove', e => {
@@ -156,9 +160,9 @@
   function clearTouch() { hand.press = hand.down = false; ptr = null; }
   function startLevel(n) {
     hideUI(); G.level = n; G.lv = MH.LEVELS[n]; G.shift = null; const first = G.mode; for (const c of G.live) if (!c.frozen) freeze(c);
-    G.blk = blockOf(n); G.live = G.lv.jobs.map(d => putJob(cellAt(G.blk, d.at), d, { blind: G.lv.blind || n > 4, grace: d.late ? 6 : 3.2 }));
+    G.blk = blockOf(n); G.live = G.lv.jobs.map(d => putJob(cellAt(G.blk, d.at), d, { blind: G.lv.blind || n > 4, pace: G.lv.pace, grace: d.late ? 6 : 3.2 }));
     const names = G.lv.jobs.filter(d => d.t !== 'painter').map(d => MH.NAMES[d.t]); for (const c of G.live) c.job.title = `Untitled (${names.join(', ')})`;
-    Object.assign(G, { complaints: 0, time: 0, unison: 0, uTotal: 0, best: 0, unisonNeed: 5, moveGot: null, ghost: 0, ghostT: 0, revealed: true, trace: [], solo: null, quota: Math.max(1, Math.ceil(G.lv.jobs.filter(d => d.t !== 'burglar').length / 2)) });
+    Object.assign(G, { complaints: 0, time: 0, unison: 0, uTotal: 0, best: 0, unisonNeed: G.lv.hold, moveGot: null, ghost: 0, ghostT: 0, revealed: true, trace: [], solo: null, quota: Math.max(1, Math.ceil(G.lv.jobs.filter(d => d.t !== 'burglar').length / 2)) });
     if (n === 0) { G.solo = G.live[0]; G.revealed = false; G.live[1].hidden = true; }
     G.ghostSpan = /oval|loop|lap|refusal/i.test(G.lv.move) ? 1.35 : /scribble/.test(G.lv.move) ? 5 : 3.2;
     clearTouch(); G.mode = 'pan'; G.padHide = first === 'result' ? 0 : 1; Snd.music('play'); slips(); $('floor').textContent = G.lv.name; $('bar').className = 'on';
@@ -174,19 +178,21 @@
   // Double shift hiring: a shuffle bag with no repeats on screen, mirrored rooms, slowly rising pace.
   const CLASH = { pram: ['dog'], dog: ['pram'] };
   function hire(c) {
-    const S = G.shift, open = G.live.filter(x => x !== c && x.job && !x.out).map(x => x.job.type); if (!S.bag || !S.bag.length) S.bag = S.r.shuffle(['cat', 'soup', 'razor', 'iron', 'pram', 'dog', 'painter', 'cat', 'razor', 'soup']);
-    let k = S.bag.findIndex(t => !open.includes(t) && !(CLASH[t] || []).some(q => open.includes(q))); if (k < 0) k = 0; let t = S.bag.splice(k, 1)[0]; if (S.done > 3 && !open.includes('burglar') && S.r.chance(.14)) t = 'burglar';
-    putJob(c, { t, at: 0, need: S.r.range(.75, 1.05), flip: S.done > 4 && S.r.chance(.35) }, { seed: S.r.int(1, 99999), blind: true, pace: S.pace, grace: 4 }); c.blind = 1; c.opening = true; if (!G.live.includes(c)) G.live.push(c); c.job.title = 'Untitled (' + (open.map(o => MH.NAMES[o]).join(', ') || 'Nothing') + ')'; Snd.event('blindUp', { power: .5 });
+    const S = G.shift, open = G.live.filter(x => x !== c && x.job && !x.out).map(x => x.job.type); fits = t => !open.includes(t) && !(CLASH[t] || []).some(q => open.includes(q)); S.bag = S.bag || [];
+    if (!S.bag.some(fits)) S.bag = S.bag.concat(S.r.shuffle(['cat', 'soup', 'razor', 'iron', 'pram', 'dog', 'painter', 'cat', 'razor', 'soup']));
+    let t = S.bag.splice(S.bag.findIndex(fits), 1)[0]; if (S.done > 3 && !open.includes('burglar') && S.r.chance(.14)) t = 'burglar';
+    putJob(c, { t, at: 0, need: S.r.range(.75, 1.05), flip: S.done > 4 && S.r.chance(.35) }, { seed: S.r.int(1, 99999), blind: true, pace: S.pace, grace: Math.max(1.6, 4 - S.done * .08) }); c.blind = 1; c.opening = true; if (!G.live.includes(c)) G.live.push(c); c.job.title = 'Untitled (' + (open.map(o => MH.NAMES[o]).join(', ') || 'Nothing') + ')'; Snd.event('blindUp', { power: .5 });
   }
   function refuse(c) { const j = c.job; j.state = 'refused'; j.endT = 0; c.out = 'refused'; c.outT = 0; c.dropping = 1; Snd.event('blindDown', { pan: panOf(c) }); if (j.type !== 'burglar' && j.started && j.progress > .12) complain(c, 'HALF DONE'); else if (j.type === 'burglar') { c.pop = 1; Snd.event('star', { n: 1 }); } }
   function complain(c, why) { G.complaints++; if (why) c.job.why = why; slips(true); if (!reduce) G.trauma = Math.min(1, G.trauma + .55); G.unison = 0; }
   const panOf = c => clamp((c.x + B.CW / 2 - G.cam.x) / 110, -1, 1);
+  const buzz = p => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { } }; // haptics where the phone allows it
   const REMAP = { razor: 'nick', scratch: 'meow', dial: 'ui' };
   function jobEvents(c) {
     for (const e of c.job.events) { const p = panOf(c);
       if (e.name === 'done') { c.out = 'done'; c.outT = 0; c.pop = 1; if (G.shift) { G.shift.done++; $('floor').textContent = G.shift.done + (G.shift.done === 1 ? ' job' : ' jobs'); } Snd.event('done', { type: c.job.type, pan: p }); }
-      else if (e.name === 'complaint') { c.out = 'bad'; c.outT = 0; G.stop = .085; complain(c); Snd.event('complaint', { type: c.job.type, pan: p }); }
-      else { if (e.name === 'nick') G.trauma = Math.max(G.trauma, .3); Snd.event(REMAP[e.name] || e.name, { type: c.job.type, pan: p, power: e.power }); } }
+      else if (e.name === 'complaint') { c.out = 'bad'; c.outT = 0; G.stop = .085; complain(c); buzz([40, 30, 70]); Snd.event('complaint', { type: c.job.type, pan: p }); }
+      else { if (e.name === 'nick') { G.trauma = Math.max(G.trauma, .3); buzz(25); } if (e.name === 'tug') { G.trauma = Math.max(G.trauma, .22); buzz(18); } Snd.event(REMAP[e.name] || e.name, { type: c.job.type, pan: p, power: e.power }); } }
     c.job.events.length = 0;
   }
   function reveal() { // the joke: the camera pulls back and next door has been getting the same treatment
@@ -203,18 +209,18 @@
       if (c.job.type === 'burglar' && c.job.state === 'work' && on) c.hint = c.job.progress > .1 || G.time > 5 ? .5 + .5 * Math.sin(G.t * 6) : 0;
       if (active && c.job.state === 'work' && c.job.type !== 'burglar') { open++; if (c.job.content > 0) pleased++; }
     }
-    if (!on) return; G.time += dt; if (G.shift) { G.shift.t += dt; G.shift.pace = 1 + Math.min(1, G.shift.done * .035); }
+    if (!on) return; G.time += dt; if (G.shift) { G.shift.t += dt; G.shift.pace = 1.1 + Math.min(3, G.shift.done * .085); }
     if (!G.revealed && G.live[0].job.progress > .3) reveal();
     const was = G.unisonOn; G.unisonOn = open >= 2 && pleased === open;
     if (G.unisonOn) { G.unison += dt; G.uTotal += dt; G.best = Math.max(G.best, G.unison); if (!was) Snd.event('unison', { n: 1 }); if (!G.moveGot && G.unison >= G.unisonNeed) nameMove(); }
     else if (open < 2 && G.live.length > 1) G.unison = Math.max(0, G.unison - dt * .5); else G.unison = Math.max(0, G.unison - dt * 2.4);
-    if (G.shift) { for (const c of G.live) if (c.out && c.outT > (c.out === 'refused' ? 6 : 2)) { if (c.blind < 1) { if (!c.dropping) { c.dropping = 1; Snd.event('blindDown', { pan: panOf(c), power: .5 }); } } else if (c.outT > (c.out === 'refused' ? 7 : 2.7)) { c.dropping = 0; hire(c); } } const want = G.shift.done >= 7 ? 4 : G.shift.done >= 2 ? 3 : 2; if (G.live.length < want) { const f = [0, 1, 2, 3].map(a => cellAt(G.blk, a)).find(c => !c.job); if (f) hire(f); } if (G.complaints >= 3 && !G.ending) endLevel(); return; }
+    if (G.shift) { for (const c of G.live) if (c.out && c.outT > (c.out === 'refused' ? 6 : 2)) { if (c.blind < 1) { if (!c.dropping) { c.dropping = 1; Snd.event('blindDown', { pan: panOf(c), power: .5 }); } } else if (c.outT > (c.out === 'refused' ? 7 : 2.7)) { c.dropping = 0; hire(c); } } const want = G.shift.done >= 5 ? 4 : G.shift.done >= 1 ? 3 : 2; if (G.live.length < want) { const f = [0, 1, 2, 3].map(a => cellAt(G.blk, a)).find(c => !c.job); if (f) hire(f); } if (G.complaints >= 3 && !G.ending) endLevel(); return; }
     if (G.complaints >= 3 || G.live.every(c => c.out)) { if (!G.ending) endLevel(); }
   }
   const dayKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
   function nameMove() {
     const pts = G.trace.filter(p => G.t - p.t < 1.9 && p.d).map(p => [Math.round(p.x), Math.round(p.y)]); G.moveGot = pts; Snd.event('unison', { n: 3 });
-    if (!G.shift) { save.moves[G.level] = pts; store(); const el = $('move'); el.querySelector('b').textContent = G.lv.move; glyph(el.querySelector('canvas'), pts); el.className = 'on'; setTimeout(() => { el.className = ''; }, 2300); }
+    if (!G.shift) { save.moves[G.level] = pts; store(); const el = $('move'); el.querySelector('b').textContent = G.lv.move; glyph(el.querySelector('canvas'), pts, '#2b2030'); el.className = 'on'; $('bar').classList.add('found'); setTimeout(() => { el.className = ''; $('bar').classList.remove('found'); }, 2600); }
   }
   function glyph(c, pts, col = '#1f4fa0') { const q = c.getContext('2d'), s = c.width; q.clearRect(0, 0, s, s); if (!pts || pts.length < 2) return; q.lineCap = q.lineJoin = 'round'; q.strokeStyle = col; const k = s / 116; for (let i = 1; i < pts.length; i++) { q.lineWidth = s * (.02 + .055 * i / pts.length); q.beginPath(); q.moveTo((pts[i - 1][0] + 8) * k, (pts[i - 1][1] + 3) * k); q.lineTo((pts[i][0] + 8) * k, (pts[i][1] + 3) * k); q.stroke(); } }
 
@@ -224,7 +230,7 @@
       G.shift ? shiftResult() : result(done >= G.quota && G.complaints < 3, done); }, 1500);
   }
   const pick = (a, n) => a[Math.abs(n) % a.length];
-  function notesFor(max = 2) { const rank = { bad: 0, refused: 1, done: 2 }; return G.live.filter(c => c.out && MH.NOTES[c.job.type]).sort((a, b) => (rank[a.out] - rank[b.out]) || (a.job.type === 'burglar' ? -1 : 0)).slice(0, max).map(c => { const arr = MH.NOTES[c.job.type][c.out === 'done' ? 'good' : c.out]; return arr && arr.length ? { text: pick(arr, c.i + G.fails + (save.stamps[G.level] ? 1 : 0)), flat: 40 - c.i } : null; }).filter(Boolean); }
+  function notesFor(max = 2) { const rank = { bad: 0, refused: 1, done: 2 }; return G.live.filter(c => c.out && MH.NOTES[c.job.type]).sort((a, b) => (rank[a.out] - rank[b.out]) || (a.job.type === 'burglar' ? -1 : 0)).slice(0, max).map(c => { const arr = MH.NOTES[c.job.type][c.out === 'done' ? 'good' : c.out]; const idx = c.job.type === 'cat' && c.out === 'bad' ? (c.job.kind === 'scratch' ? 1 : 0) : c.i + G.fails + (save.stamps[G.level] ? 1 : 0); return arr && arr.length ? { text: pick(arr, idx), flat: 40 - c.i } : null; }).filter(Boolean); }
   function noteEls(list) { const box = $('notes'); box.innerHTML = ''; for (const n of list) { const d = document.createElement('div'); d.className = 'note'; const p = document.createElement('p'); p.textContent = n.text; const s = document.createElement('span'); s.textContent = 'Flat ' + n.flat; d.append(p, s); box.append(d); } }
   function result(won, done) {
     const st = (G.complaints === 0 ? 1 : 0) | (G.time <= G.lv.par ? 2 : 0) | (G.moveGot ? 4 : 0);
@@ -233,12 +239,13 @@
     $('rt').textContent = won ? `${G.lv.name}: ${done === G.live.length || !G.complaints ? 'all satisfied' : 'mostly satisfied'}` : 'You have been asked to leave';
     const names = [['No complaints', st & 1], ['On time', st & 2], ['In unison', st & 4]]; const box = $('stamps'); box.innerHTML = ''; names.forEach(([n, ok], i) => { const s = document.createElement('span'); s.className = ok && won ? 'got' : ''; s.style.animationDelay = .25 + i * .22 + 's'; s.textContent = n; box.append(s); if (ok && won) setTimeout(() => G.mode === 'result' && Snd.event('star', { n: i + 1 }), 300 + i * 220); });
     $('stat').textContent = G.best >= 1 ? `Longest unison ${G.best.toFixed(1)} s` : 'Nobody was happy at the same time'; noteEls(notesFor());
-    $('next').textContent = won ? (G.level === 9 ? 'Up to the roof' : 'Next floor') : 'Try again'; $('next').onclick = () => { Snd.event('ui'); Snd.unlock(); won ? (G.level === 9 ? finale() : startLevel(G.level + 1)) : startLevel(G.level); }; $('again').textContent = won ? 'Redo floor' : 'Whole block'; $('again').onclick = () => { Snd.event('ui'); won ? startLevel(G.level) : showAll(); }; $('result').className = 'on';
+    $('next').textContent = won ? (G.level === 9 ? 'Up to the roof' : 'Next floor') : 'Try again'; $('next').onclick = () => { Snd.event('ui'); Snd.unlock(); won ? (G.level === 9 ? finale() : startLevel(G.level + 1)) : startLevel(G.level); }; $('again').textContent = won ? 'Redo floor' : 'Whole block'; $('again').onclick = () => { Snd.event('ui'); won ? startLevel(G.level) : showAll(); }; showCard();
   }
+  function showCard() { $('result').className = 'on'; if (L.side) return; const h = $('result').offsetHeight, av = G.H - h - L.top - (innerWidth >= 700 ? 8 : 0), z = Math.min(L.z, av / (B.CH * 2)); go({ ...viewBlock(G.blk), z, ay: L.top + av / 2 }, .55); }
   function shiftResult() {
     const S = G.shift, best = S.daily ? (save.daily.k === dayKey() ? save.daily.n : 0) : save.best, rec = S.done > best; if (S.daily) save.daily = { k: dayKey(), n: Math.max(S.done, best) }; else save.best = Math.max(best, S.done); save.longest = Math.max(save.longest || 0, G.best); store(); Snd.event('gameOver'); Snd.music('result');
     $('rt').textContent = `${S.done} ${S.done === 1 ? 'job' : 'jobs'}, then this`; const box = $('stamps'); box.innerHTML = ''; const s = document.createElement('span'); s.className = 'got'; s.textContent = rec ? 'New record' : `Record ${best}`; box.append(s); $('stat').textContent = `Longest unison ${G.best.toFixed(1)} s`; noteEls(notesFor()); const daily = S.daily;
-    $('next').textContent = 'Clock back in'; $('next').onclick = () => { Snd.event('ui'); startShift(daily); }; $('again').textContent = 'Go home'; $('again').onclick = () => { Snd.event('ui'); title(); }; $('result').className = 'on';
+    $('next').textContent = 'Clock back in'; $('next').onclick = () => { Snd.event('ui'); startShift(daily); }; $('again').textContent = 'Go home'; $('again').onclick = () => { Snd.event('ui'); title(); }; showCard();
   }
   function shot(j) { try { const c = K.sheet(99, 120); c.getContext('2d').drawImage(j.cv, 0, 0, 99, 120); return c.toDataURL('image/jpeg', .7); } catch (e) { } }
   // Rebuild every flat you have been in, exactly as you left it.
@@ -250,7 +257,7 @@
   function hideUI() { for (const id of ['title', 'result', 'all', 'menu', 'end', 'moves']) $(id).className = ''; $('ad').className = ''; $('move').className = ''; G.ending = false; G.run = (G.run || 0) + 1; }
   function title() { hideUI(); G.live = []; restore(); clearTouch(); G.mode = 'title'; G.dusk = undefined; G.cam = viewTitle(); G.tween = null; $('bar').className = ''; $('title').className = 'on'; Snd.music('title'); const n = save.level; $('start').textContent = n === 0 ? 'Start work' : n > 9 ? 'Double shift' : `Back to work: ${MH.LEVELS[n].name.toLowerCase()}`; $('blockbtn').hidden = n === 0; $('daily').hidden = n < 4; $('extra').hidden = n < 4 || n > 9; $('movebtn').hidden = !Object.keys(save.moves).length; }
   function showAll() { hideUI(); if (G.shift) { G.shift = null; G.live = []; restore(); } for (const c of G.live) if (!c.frozen) { if (c.out) freeze(c); else { c.job = null; c.sheet = null; } } G.live = []; restore(); G.mode = 'all'; G.dusk = 3; $('bar').className = ''; $('all').className = 'on'; Snd.music('title'); go(viewAll(), 1.2); }
-  function finale() { hideUI(); for (const c of G.live) freeze(c); G.mode = 'end'; $('bar').className = ''; Snd.music('finale'); const b = viewTitle(); go({ ...b, y: -120, ay: G.H * .3 }, 2.2, () => go(viewAll(), 5.5, () => { const jobs = Object.values(save.after), paid = jobs.filter(a => a.o === 'done').length, bad = jobs.filter(a => a.o === 'bad').length; $('endt').textContent = `${paid} flats satisfied, ${bad} not speaking to you`; $('end').className = 'on'; })); }
+  function finale() { hideUI(); for (const c of G.live) freeze(c); G.mode = 'end'; $('bar').className = ''; Snd.music('finale'); const b = viewTitle(); go({ ...b, y: -120, ay: G.H * .3 }, 2.2, () => go(viewAll(), 5.5, () => { const jobs = Object.values(save.after), paid = jobs.filter(a => a.o === 'done').length, bad = jobs.filter(a => a.o === 'bad').length; $('endt').textContent = `${paid} ${paid === 1 ? 'flat' : 'flats'} satisfied, ${bad} not speaking to you`; $('end').className = 'on'; go(viewAll($('end').offsetHeight), 1.1); })); }
 
   function slips(hit) { const b = $('slips'); b.innerHTML = ''; for (let i = 0; i < 3; i++) { const s = document.createElement('i'); if (i < G.complaints) s.className = hit && i === G.complaints - 1 ? 'on hit' : 'on'; b.append(s); } b.setAttribute('aria-label', `${G.complaints} of 3 complaints`); }
 
@@ -277,8 +284,8 @@
   const on = (id, f) => $(id).addEventListener('click', () => { Snd.unlock(); Snd.event('ui'); f(); });
   on('start', () => save.level > 9 ? startShift(false) : startLevel(save.level)); on('blockbtn', showAll); on('daily', () => startShift(true)); on('extra', () => startShift(false)); on('allback', title); on('endhome', title);
   on('pause', () => { if (G.mode === 'title') return; G.paused = true; clearTouch(); $('menu').className = 'on'; }); const resume = () => { G.paused = false; $('menu').className = ''; }; on('resume', resume); on('restart', () => { resume(); G.shift ? startShift(G.shift.daily) : startLevel(G.level); }); on('quit', () => { resume(); title(); });
-  const mute = () => { for (const b of [$('mute'), $('mute2')]) { b.textContent = save.muted ? 'Sound off' : 'Sound on'; b.setAttribute('aria-pressed', String(!save.muted)); } Snd.setMuted(save.muted); }; for (const id of ['mute', 'mute2']) on(id, () => { save.muted = !save.muted; store(); mute(); });
-  on('movebtn', () => { const box = $('movelist'); box.innerHTML = ''; MH.LEVELS.forEach((l, i) => { const d = document.createElement('div'), c = document.createElement('canvas'), b = document.createElement('b'); c.width = c.height = 132; const got = save.moves[i]; d.className = got ? 'got' : ''; b.textContent = got ? l.move : 'Not found yet'; d.append(c, b); box.append(d); glyph(c, got); }); $('moves').className = 'on'; }); on('movesback', () => { $('moves').className = ''; });
+  const mute = () => { $('mute').className = save.muted ? 'off' : ''; $('mute').setAttribute('aria-label', save.muted ? 'Sound is off' : 'Sound is on'); $('mute2').textContent = save.muted ? 'Sound off' : 'Sound on'; Snd.setMuted(save.muted); }; for (const id of ['mute', 'mute2']) on(id, () => { save.muted = !save.muted; store(); mute(); });
+  on('movebtn', () => { const box = $('movelist'); box.innerHTML = ''; MH.LEVELS.forEach((l, i) => { const d = document.createElement('div'), c = document.createElement('canvas'), b = document.createElement('b'); c.width = c.height = 132; const got = save.moves[i]; d.className = got ? 'got' : ''; b.textContent = got ? l.move : l.name; d.append(c, b); box.append(d); if (got) glyph(c, got); else { const q = c.getContext('2d'); q.fillStyle = '#dcdbe6'; q.font = "900 92px 'Londrina Solid',sans-serif"; q.textAlign = 'center'; q.fillText('?', 66, 100); } }); $('moves').className = 'on'; }); on('movesback', () => { $('moves').className = ''; });
   document.addEventListener('visibilitychange', () => { if (document.hidden && (G.mode === 'play' || G.mode === 'ready')) { G.paused = true; clearTouch(); $('menu').className = 'on'; } });
 
   Object.assign(G, { startLevel, startShift, title, showAll, finale, advance, draw, resize, layout: L, blockOf, save, result, endLevel });

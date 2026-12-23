@@ -18,7 +18,7 @@
       this.events = []; this.puffs = new K.Puffs(70); this.blinkT = 2 + this.r() * 3; this.blink = 0;
       this.lag = new Spring(0, 120, 10); this.wig = [0, 1, 2, 3].map(i => new Spring(0, 260 + i * 40, 12));
       this.squash = new Spring(1, 420, 18); this.lift = 1; this.shake = 0; this.gx = 74; this.gy = 100; this.gone = 0;
-      this.boost = 1; this.graceT = o.grace ?? 3;
+      this.tag = 0; this.tagText = ''; this.hurt = 0; this.pd = 0; this.boost = 1; this.graceT = o.grace ?? 3;
     }
     emit(name, power = 1) { this.events.push({ name, power }); }
     good(dt, rate, hold = 1.25) { this.progress += rate * dt * this.boost / this.need; this.content = Math.max(this.content, hold); this.started = true; if (this.progress >= 1 && this.state === 'work') this.finish(); }
@@ -33,6 +33,10 @@
       if (this.graceT > 0) this.graceT -= dt;
       this.touch = 0; this.work(dt, H);
       if (this.state === 'work') { this.danger = clamp(this.danger); if (this.touch) this.started = true; }
+      // Live warning: say what the glove is doing wrong before it costs anything.
+      const rise = this.danger - this.pd; this.pd = this.danger; this.hurt = damp(this.hurt, this.touch && rise > dt * .16 ? 1 : 0, 9, dt);
+      const cry = this.state === 'work' && this.why && this.hurt > .35 && this.danger > .22 ? this.why : this.state === 'work' && this.danger > .5 && rise > 0 && this.hurt < .3 && this.type !== 'burglar' && this.type !== 'razor' ? 'HELLO?' : '';
+      if (cry) { this.tagText = cry; this.tag = Math.min(1, this.tag + dt * 8); } else this.tag = Math.max(0, this.tag - dt * 1.6);
       this.happy = damp(this.happy, this.state === 'done' ? 1 : this.content > 0 ? 1 : 0, 7, dt);
       this.blinkT -= dt; if (this.blinkT < 0) this.blinkT = 1.6 + this.r() * 3.5; this.blink = this.blinkT < .12 ? 1 : 0;
       this.shake = Math.max(0, this.shake - dt * 1.6);
@@ -53,6 +57,7 @@
       const x = this.gx, y = this.gy + drop;
       g.save(); g.globalAlpha = .22 * (1 - L * .5); K.ell(g, x + 2 + L * 3, y + 2 + L * 9, shadowR * (1 + L * .25), shadowR * .55, '#1d1230'); g.restore();
       g.save(); g.translate(x, y - L * 7); const s = this.squash.x * (1 + L * .06); g.scale((1 + L * .06) * (2 - this.squash.x), s); fn(g, L); g.restore();
+      if (this.hurt > .08) for (let i = 0; i < 3; i++) { const a = -2.5 + i * .5, q = 17 + (i % 2) * 3; K.line(g, [x + Math.cos(a) * q, y + Math.sin(a) * q - 4, x + Math.cos(a) * (q + 7 * this.hurt), y + Math.sin(a) * (q + 7 * this.hurt) - 4], 2.2, '#e22f3e'); }
     }
     paintBack(g) { }   // static scenery, cached by the renderer
     work() { } draw() { }

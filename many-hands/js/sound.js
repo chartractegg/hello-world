@@ -1325,6 +1325,13 @@
   var Sound = (MH.Sound = {
     muted: false,
 
+    // position in beats (fraction = phase), so the picture can nod along; null when silent
+    beat: function () {
+      if (!S || S.ctx.state !== 'running' || !(S.beatTime > 0)) return null;
+      var b = (now() - S.beatTime) / BEAT;
+      return b - Math.floor(b);
+    },
+
     unlock: function () {
       try {
         if (!S || S.ctx.state === 'closed') {

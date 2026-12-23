@@ -15,9 +15,10 @@ section{position:fixed;left:0;right:0;visibility:hidden;opacity:0;pointer-events
 section.on{visibility:visible;opacity:1;pointer-events:auto;transform:none!important;transition-delay:0s}
 nav{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 
-#title{bottom:0;padding:22px 20px calc(18px + var(--sab));text-align:center;background:var(--paper);box-shadow:0 -5px 0 #dcdbe6,0 -14px 30px #1d123038;transform:translateY(40px);display:grid;gap:14px;justify-items:center}
-#title p{font-size:22px;line-height:1.2;max-width:19em}
-#title nav{gap:2px 4px}#title nav button{font-size:19px;padding:0 11px;color:var(--blue)}
+#title{bottom:0;padding:15px 16px calc(12px + var(--sab));text-align:center;background:var(--paper);box-shadow:0 -5px 0 #dcdbe6,0 -14px 30px #1d123038;transform:translateY(40px);display:grid;gap:11px;justify-items:center}
+#title p{font-size:21px;line-height:1.15;max-width:19em;text-wrap:balance}
+#title nav{gap:0}#title nav button{font-size:18px;padding:0 9px;color:var(--blue)}#title nav:not(:has(button:not([hidden]))){display:none}
+#mute{position:absolute;right:10px;top:-58px;width:46px;height:46px;padding:0;display:grid;place-items:center;background:var(--paper);border-radius:50%;box-shadow:0 2px 0 #c9c8d6,0 4px 10px #1d123044;color:var(--ink)}#mute .x,#mute.off .w{display:none}#mute.off .x{display:inline}
 
 #bar{position:fixed;top:0;left:0;right:0;height:calc(48px + var(--sat));padding:var(--sat) 6px 0;display:flex;align-items:center;justify-content:space-between;background:var(--paper);box-shadow:0 3px 0 #dcdbe6,0 6px 14px #1d123022;transform:translateY(-110%);transition:transform .4s}
 #bar.on{transform:none}#bar b{font-size:23px;flex:1;text-align:center}
@@ -26,12 +27,12 @@ nav{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 #slips i{width:13px;height:19px;border:2px solid #b9b4c6;border-radius:2px}#slips i.on{border-color:var(--red);background:linear-gradient(var(--red),var(--red)) 50% 35%/5px 2px no-repeat,linear-gradient(var(--red),var(--red)) 50% 65%/5px 2px no-repeat,#ffe3e0}
 #slips i.hit{animation:slam .4s}@keyframes slam{0%{transform:scale(3.4) rotate(20deg)}60%{transform:scale(.85) rotate(-6deg)}}
 
-#ad{position:fixed;left:0;right:0;top:var(--pad-top);height:var(--pad-h);display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity .2s;padding:0 20px var(--sab)}
+#ad{position:fixed;left:var(--pad-left);right:0;top:var(--pad-top);height:var(--pad-h);display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity .2s;padding:0 20px var(--sab)}
 #ad.on{opacity:1}#ad p{background:var(--paper);padding:12px 18px 13px;max-width:290px;font-size:21px;line-height:1.2;text-align:center;box-shadow:0 2px 0 #c9c8d6,0 8px 18px #1d123055;transform:rotate(-1.6deg)}
 #ad.on p{animation:pin .35s cubic-bezier(.2,1.5,.4,1)}@keyframes pin{0%{transform:translateY(-16px) rotate(4deg);opacity:0}}
 
-#move{position:fixed;left:50%;top:calc(58px + var(--sat));transform:translate(-50%,-170px);display:flex;align-items:center;gap:12px;background:var(--paper);padding:8px 20px 8px 10px;box-shadow:0 3px 0 #c9c8d6,0 10px 26px #1d123066;transition:transform .45s cubic-bezier(.2,1.3,.4,1);pointer-events:none;border-radius:3px;width:max-content;max-width:94vw}
-#move.on{transform:translate(-50%,0) rotate(-1.4deg)}#move canvas{width:62px;height:62px}#move span{line-height:1.05;font-size:17px}#move b{display:block;font-size:26px;color:var(--blue)}
+#move{position:fixed;left:0;right:0;top:0;height:calc(50px + var(--sat));padding:var(--sat) 8px 0;transform:translateY(-110%);display:flex;align-items:center;justify-content:center;gap:8px;background:#ffd23c;color:var(--ink);transition:transform .35s cubic-bezier(.2,1.2,.4,1);pointer-events:none}
+#move.on{transform:none}#move canvas{width:42px;height:42px}#move span{font-size:18px;white-space:nowrap}#move b{font-size:24px;margin-left:7px}
 
 #result{bottom:0;max-height:calc(100% - 60px);min-height:var(--pad-h);padding:14px 18px calc(14px + var(--sab));background:var(--paper);box-shadow:0 -4px 0 #dcdbe6,0 -14px 30px #1d123044;transform:translateY(105%);display:flex;flex-direction:column;gap:9px;align-items:center;justify-content:center;text-align:center;overflow:auto}
 h2{font-size:27px;line-height:1.05}#stamps{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
@@ -50,4 +51,9 @@ h2{font-size:27px;line-height:1.05}#stamps{display:flex;gap:8px;flex-wrap:wrap;j
 #moves>div{width:min(94vw,460px)}#movelist{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}#movelist div{display:grid;justify-items:center;align-content:start;gap:2px;border:2px solid #dcdbe6;border-radius:4px;padding:6px 4px 9px}#movelist canvas{width:66px;height:66px}#movelist b{font-size:17px;line-height:1.05;color:#6f6880}#movelist .got{border-color:var(--blue)}#movelist .got b{color:var(--blue)}
 @media(min-width:700px){#title{left:50%;right:auto;bottom:26px;width:440px;margin-left:-220px;border-radius:4px}#result{left:50%;right:auto;width:520px;margin-left:-260px}}
 @media(max-height:640px){#result{gap:6px;padding-top:9px}#title{gap:8px;padding-top:13px}h2{font-size:23px}.note{font-size:16.5px}}
+/* phone on its side: every panel takes the mat's column */
+.side #title,.side #result,.side #all,.side #end{left:var(--pad-left);right:0;top:0;bottom:0;width:auto;max-height:none;margin:0;border-radius:0;padding:12px 14px calc(12px + var(--sab));transform:translateX(105%);align-content:center;overflow:auto;box-shadow:-5px 0 0 #dcdbe6,-14px 0 30px #1d123038}
+.side #result{top:var(--pad-top);justify-content:safe center}.side #all{grid-auto-flow:row;justify-content:center;text-align:center;gap:14px}.side #end{gap:5px}.side #end td{padding:1px 6px}
+.side #title .plate{font-size:22px;padding:0 18px}.side #mute{top:10px;box-shadow:none}.side #result .plate,.side #result .paper{font-size:19px}.side #stamps span{font-size:16px;padding:5px 7px 4px}.side #moves>div{width:min(94vw,620px)}
+@media(max-height:400px){.side .note+.note{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
