@@ -33,6 +33,11 @@
       this.cx.putImageData(this.img, 0, 0);
     }
   }
+  const LOOKS = [
+    { dress: '#7a4fa0', shawl: '#f2efe6', h: ['#b9b4c4', '#cfcbd8', '#c2bdce'], skin: '#f3b795', sh: '#d98c70', specs: '#8c2338', brow: '#8f8a9c', nose: '#e79a7d', wall: ['#2e6f86', 'tile', '#3f8aa0', '#e9f3f1'], shelf: '#1d4a5c', pot: ['#e4503a', '#a8322a', '#8d2b24', '#f58a6c'] },
+    { dress: '#2f7d6b', shawl: '#f6dcc3', h: ['#2c2130', '#443546', '#382b3a'], skin: '#b87a56', sh: '#8f573c', specs: '#e9e3da', brow: '#2c2130', nose: '#a3664a', wall: ['#8d5c93', 'tile', '#a87bad', '#f5ebf4'], shelf: '#5c3763', pot: ['#4279bd', '#2a5590', '#214474', '#86aee0'] },
+    { dress: '#c2425f', shawl: '#e8f0ec', h: ['#c0552b', '#dd7a48', '#cd673a'], skin: '#f8ccb2', sh: '#dfa184', specs: '#2c4a80', brow: '#a3451f', nose: '#eeb094', wall: ['#7f9a6a', 'tile', '#97b081', '#f6f4e4'], shelf: '#4f6640', pot: ['#e7e1d6', '#b9b1a6', '#4a5568', '#fffdf8'] }
+  ];
   class Soup extends MH.Job {
     constructor(o) {
       super('soup', o); this.f = new Fluid(); this.f.dollop(-.15, -.1, .4, 1); this.f.dollop(.42, .32, .2, 1); this.heat = 0; this.rev = 0; this.acc = 0; this.rise = 0; this.splats = []; this.stain = 0;
@@ -66,26 +71,26 @@
       if (this.state === 'bad' && this.r() < dt * 9) this.puffs.add({ x: 34 + this.r() * 32, y: 40, vx: (this.r() - .5) * 8, vy: -26, r: 5, r1: 14, c: '#3a3038', a: .5, t: 1.6 });
     }
     paintBack(g) {
-      K.wall(g, '#2e6f86', 'tile', '#3f8aa0', '#e9f3f1');
-      K.rect(g, 4, 9, 92, 2, '#1d4a5c'); for (const [x, c, k] of [[12, '#d9e0e2', 0], [22, '#c98d5a', 1], [79, '#d9e0e2', 2], [90, '#d9554a', 1]]) { K.rect(g, x - .5, 10, 1.2, 11, '#c5ced0'); k === 0 ? K.ell(g, x, 25, 4.6, 5.4, c) : k === 1 ? K.rr(g, x - 3, 20, 6, 10, 2.6, c) : (K.ell(g, x, 24, 4, 4, c), K.ell(g, x, 24, 2.4, 2.4, '#1d4a5c')); }
+      const v = LOOKS[this.look % 3]; K.wall(g, ...v.wall);
+      K.rect(g, 4, 9, 92, 2, v.shelf); for (const [x, c, k] of [[12, '#d9e0e2', 0], [22, '#c98d5a', 1], [79, '#d9e0e2', 2], [90, '#d9554a', 1]]) { K.rect(g, x - .5, 10, 1.2, 11, '#c5ced0'); k === 0 ? K.ell(g, x, 25, 4.6, 5.4, c) : k === 1 ? K.rr(g, x - 3, 20, 6, 10, 2.6, c) : (K.ell(g, x, 24, 4, 4, c), K.ell(g, x, 24, 2.4, 2.4, v.shelf)); }
       K.rect(g, -4, 98, 108, 16, '#e8ecea'); K.rect(g, -4, 98, 108, 2, '#ffffff'); for (const x of [16, 32, 68, 84]) { K.ell(g, x, 106, 3.4, 3.4, '#2b2030'); K.rect(g, x - .5, 103, 1, 3, '#fff'); }
     }
     draw(g) {
-      const m = K.mood(this), ok = this.state === 'done', bad = this.state === 'bad', t = this.t, R = this.rise * 15, bob = Math.sin(t * 2) * .5 - this.happy * 1.2;
+      const V = LOOKS[this.look % 3], P = V.pot, m = K.mood(this), ok = this.state === 'done', bad = this.state === 'bad', t = this.t, R = this.rise * 15, bob = Math.sin(t * 2) * .5 - this.happy * 1.2;
       for (const s of this.splats) K.ell(g, s[0], s[1], s[2], s[2] * 1.2, '#b0204c');
       // the cook, who has opinions
       g.save(); g.translate(50, 17 + bob); g.rotate(bad ? .06 : Math.sin(t * 1.1) * .02);
-      K.blob(g, [-30, 40, -26, 20, -10, 13, 10, 13, 26, 20, 30, 40], '#7a4fa0'); K.blob(g, [-12, 40, -9, 15, 0, 17, 9, 15, 12, 40], '#f2efe6');
-      K.blob(g, [-15, 0, -16, -10, -8, -17, 2, -18, 12, -14, 16.5, -5, 14, 5, -13, 6], '#b9b4c4'); for (let i = 0; i < 7; i++) K.ell(g, -14 + i * 4.7, -11 - Math.sin(i / 6 * 3.14) * 6, 4.4, 4.2, i % 2 ? '#cfcbd8' : '#c2bdce');
-      K.lit(g, () => K.blob(g, [-11.5, -5, -8, -11, 0, -12, 8, -11, 11.5, -5, 11, 5, 6, 12, 0, 13.6, -6, 12, -11, 5]), '#f3b795', '#d98c70', -2, -1);
-      const skin = '#f3b795'; K.eyes(g, 0, -2, 5.2, 3.2, { ...m, skin, lx: clamp((this.gx - 50) / 34, -1, 1), ly: ok ? 0 : 1, lid: bad ? .55 : ok ? 1 : m.lid });
-      for (const s of [-1, 1]) { g.beginPath(); g.arc(s * 5.2, -2, 4.7, 0, TAU); g.lineWidth = 1.25; g.strokeStyle = '#8c2338'; g.stroke(); } K.line(g, [-.8, -2.4, .8, -2.4], 1.1, '#8c2338');
-      K.brows(g, 0, -6.4, 5.2, 5.4, bad ? -.9 : m.tilt - .25, m.lift, 1, '#8f8a9c'); K.blob(g, [-2, 3, 0, -.4, 2, 3, 0, 4.8], '#e79a7d'); K.mouth(g, 0, 8.4, 6.5, bad ? -1 : m.mood, bad ? 0 : ok ? .35 : m.open * .7); if (ok) for (const s of [-1, 1]) K.ell(g, s * 8, 4, 2.4, 1.7, 'rgba(232,90,90,.45)');
+      K.blob(g, [-30, 40, -26, 20, -10, 13, 10, 13, 26, 20, 30, 40], V.dress); K.blob(g, [-12, 40, -9, 15, 0, 17, 9, 15, 12, 40], V.shawl);
+      K.blob(g, [-15, 0, -16, -10, -8, -17, 2, -18, 12, -14, 16.5, -5, 14, 5, -13, 6], V.h[0]); for (let i = 0; i < 7; i++) K.ell(g, -14 + i * 4.7, -11 - Math.sin(i / 6 * 3.14) * 6, 4.4, 4.2, i % 2 ? V.h[1] : V.h[2]);
+      K.lit(g, () => K.blob(g, [-11.5, -5, -8, -11, 0, -12, 8, -11, 11.5, -5, 11, 5, 6, 12, 0, 13.6, -6, 12, -11, 5]), V.skin, V.sh, -2, -1);
+      const skin = V.skin; K.eyes(g, 0, -2, 5.2, 3.2, { ...m, skin, lx: clamp((this.gx - 50) / 34, -1, 1), ly: ok ? 0 : 1, lid: bad ? .55 : ok ? 1 : m.lid });
+      for (const s of [-1, 1]) { g.beginPath(); g.arc(s * 5.2, -2, 4.7, 0, TAU); g.lineWidth = 1.25; g.strokeStyle = V.specs; g.stroke(); } K.line(g, [-.8, -2.4, .8, -2.4], 1.1, V.specs);
+      K.brows(g, 0, -6.4, 5.2, 5.4, bad ? -.9 : m.tilt - .25, m.lift, 1, V.brow); K.blob(g, [-2, 3, 0, -.4, 2, 3, 0, 4.8], V.nose); K.mouth(g, 0, 8.4, 6.5, bad ? -1 : m.mood, bad ? 0 : ok ? .35 : m.open * .7); if (ok) for (const s of [-1, 1]) K.ell(g, s * 8, 4, 2.4, 1.7, 'rgba(232,90,90,.45)');
       g.restore();
       // pot
-      K.rr(g, 3, 62, 10, 9, 4, '#8d2b24'); K.rr(g, 87, 62, 10, 9, 4, '#8d2b24');
+      K.rr(g, 3, 62, 10, 9, 4, P[2]); K.rr(g, 87, 62, 10, 9, 4, P[2]);
       const pot = () => { g.beginPath(); g.moveTo(CX - RX - 3, CY); g.quadraticCurveTo(CX - RX - 2, 97, CX - 26, 99); g.lineTo(CX + 26, 99); g.quadraticCurveTo(CX + RX + 2, 97, CX + RX + 3, CY); g.closePath(); };
-      K.lit(g, pot, '#e4503a', '#a8322a', -7, 0); K.ell(g, CX, CY, RX + 4, RY + 3.4, '#8d2b24'); K.ell(g, CX - .6, CY - .8, RX + 3, RY + 2.4, '#f58a6c'); K.ell(g, CX, CY, RX + .6, RY + .6, '#6d1a20');
+      K.lit(g, pot, P[0], P[1], -7, 0); K.ell(g, CX, CY, RX + 4, RY + 3.4, P[2]); K.ell(g, CX - .6, CY - .8, RX + 3, RY + 2.4, P[3]); K.ell(g, CX, CY, RX + .6, RY + .6, '#6d1a20');
       if (R > .6) { const c = mix('#a3123f', '#f19ab0', this.progress); // climbing out of the pot
         K.ell(g, CX, CY - R * .35, RX + 1 + R * .25, RY + 1, c); for (let i = 0; i < 7; i++) { const x = 16 + i * 11.4, l = clamp(this.rise * 1.7 - .55 - ((i * 37) % 10) / 22) * 34; if (l > 0) { const y = CY + RY * Math.sqrt(Math.max(0, 1 - Math.pow((x - 50) / 43, 2))) ; K.line(g, [x, y - 4, x, y + l], 6 - (i % 3), c); } } }
       const sy = CY - R * .5; g.save(); K.ell(g, CX, sy, RX, RY); g.clip(); g.imageSmoothingEnabled = true; g.drawImage(this.f.cv, CX - RX, sy - RY, RX * 2, RY * 2);

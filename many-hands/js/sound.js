@@ -74,7 +74,7 @@
   };
   var ALIAS = {
     shave: 'razor', shaving: 'razor', beet: 'soup', whisk: 'eggs', egg: 'eggs',
-    baby: 'pram', paint: 'painter', painting: 'painter', shirt: 'iron', tug: 'dog'
+    baby: 'pram', paint: 'painter', painting: 'painter', shirt: 'iron', tug: 'dog', safe: 'soup'
   };
 
   /* ------------------------------------------------------------------ *

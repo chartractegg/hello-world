@@ -10,7 +10,7 @@
 
   class Job {
     constructor(type, o = {}) {
-      this.type = type; this.seed = o.seed ?? 1; this.r = rng(this.seed * 7919 + 13); this.flip = !!o.flip;
+      this.type = type; this.seed = o.seed ?? 1; this.r = rng(this.seed * 7919 + 13); this.flip = !!o.flip; this.look = o.look || 0; // look: which tenant lives here
       this.pace = o.pace || 1;            // how fast neglect and annoyance build (difficulty)
       this.need = o.need || 1;            // how much work the job takes
       this.progress = 0; this.danger = 0; this.happy = 0; this.touch = 0; this.content = 0;

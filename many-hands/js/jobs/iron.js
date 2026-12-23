@@ -2,6 +2,11 @@
 (function (MH) {
   const { clamp, lerp, damp, TAU, mix, inv } = MH, K = MH.Kit;
   const onBoard = (x, y) => x > 7 && x < 95 && y > 60 && y < 95;
+  const LOOKS = [
+    { skin: '#eab08f', sh: '#c98468', nose: '#db8a70', hair: ['#7b3f26', '#a2552f'], cloth: ['#d9534f', '#ef8a7a'], wall: ['#7c4672', 'arch', '#955a88', '#dba4b4'] },
+    { skin: '#8f5b40', sh: '#6c3f2b', nose: '#794a33', hair: ['#231820', '#3d2c38'], cloth: ['#3f7f9e', '#8cc4d8'], wall: ['#a85a4e', 'diamond', '#b56a5c', '#c67f6d'] },
+    { skin: '#f4c4a8', sh: '#d5987c', nose: '#e4a389', hair: ['#8b8796', '#b4b0be'], cloth: ['#6b5aa8', '#a99bd8'], wall: ['#3d6f62', 'stripe', '#4b8072', '#a9cdb9'] }
+  ];
   class Iron extends MH.Job {
     constructor(o) {
       super('iron', o); this.scorch = 0; this.marks = []; this.cur = null; this.avg = 200; this.dodge = 0;
@@ -22,13 +27,13 @@
     steam(h, clean) { this.puffs.add({ x: h.x + (this.r() - .5) * 18, y: h.y - 4, vx: (this.r() - .5) * 14, vy: -20 - this.r() * 14, r: 2.4, r1: 8 + (clean ? 0 : 6), c: clean ? '#ffffff' : '#5b4b52', a: clean ? .4 : .55, t: 1 + (clean ? 0 : .6) }); }
     anim(dt) { this.dodge = damp(this.dodge, clamp(this.scorch * 1.8), 4, dt); if (this.state === 'bad' && this.r() < dt * 12) this.puffs.add({ x: this.gx, y: this.gy - 6, vx: 4, vy: -24, r: 3, r1: 12, c: '#4a3c44', a: .55, t: 1.5 }); }
     paintBack(g) {
-      K.wall(g, '#7c4672', 'arch', '#955a88', '#dba4b4');
+      K.wall(g, ...LOOKS[this.look % 3].wall);
       // the front door he should have left through
       K.rr(g, 66, 14, 30, 90, 1.5, '#6d3b2e'); K.rr(g, 68.5, 17, 25, 87, 1, '#935544'); K.rr(g, 72, 22, 18, 24, 1, '#7c4435'); K.ell(g, 71.6, 58, 1.7, 1.7, '#f3d79a'); K.ell(g, 81, 28, 1.6, 1.6, '#2b2030');
       K.rect(g, -4, 103, 108, 12, '#7d4a3a');
     }
     draw(g) {
-      const m = K.mood(this), ok = this.state === 'done', bad = this.state === 'bad', t = this.t, D = this.dodge * 11, br = Math.sin(t * 2) * .4, skin = '#eab08f', sh = '#c98468';
+      const V = LOOKS[this.look % 3], m = K.mood(this), ok = this.state === 'done', bad = this.state === 'bad', t = this.t, D = this.dodge * 11, br = Math.sin(t * 2) * .4, skin = V.skin, sh = V.sh;
       // legs under the board
       for (const x of [24, 36]) { K.line(g, [x, 88, x + (x < 30 ? -1 : 1), 112], 6.6, sh); K.line(g, [x - .8, 88, x + (x < 30 ? -1.8 : .2), 112], 5, skin); for (let i = 0; i < 4; i++) K.line(g, [x - 2, 96 + i * 2, x - 3.4, 97.4 + i * 2], .4, '#5b3a34'); K.rect(g, x - 4.4, 104, 8.6, 9, '#2f4a7a'); K.rect(g, x - 4.4, 104, 8.6, 1.6, '#e2614f'); }
       // man: vest and tie, or the finished shirt
@@ -41,14 +46,14 @@
       g.save(); g.translate(sx + D * .9, 19 + D * .12); g.rotate(D * .022 + (bad ? 0 : Math.sin(t * .9) * .02)); K.rr(g, -4.5, 8, 9, 9, 3, sh);
       for (const s of [-1, 1]) K.ell(g, s * 11.6, 1, 2.6, 3.8, s < 0 ? skin : sh);
       K.lit(g, () => K.blob(g, [-11, -4, -9, -12, 0, -14.5, 9, -12, 11, -4, 10.6, 6, 6, 13, 0, 14.6, -6, 13, -10.6, 6]), skin, sh, -2, -1);
-      K.blob(g, [-11.6, -3, -11.6, -12, -5, -17.6, 5, -17, 12, -12, 11.4, -3, 8.4, -8.6, 0, -10.6, -8.4, -8.6], '#7b3f26'); K.blob(g, [-11.6, -3, -11.6, -12, -5, -17.6, 2, -17, -2, -11.4, -8.4, -8.6], '#a2552f');
+      K.blob(g, [-11.6, -3, -11.6, -12, -5, -17.6, 5, -17, 12, -12, 11.4, -3, 8.4, -8.6, 0, -10.6, -8.4, -8.6], V.hair[0]); K.blob(g, [-11.6, -3, -11.6, -12, -5, -17.6, 2, -17, -2, -11.4, -8.4, -8.6], V.hair[1]);
       const lx = clamp((this.gx - sx) / 36, -1, 1);
       K.eyes(g, 0, -1.6, 4.8, 3, { ...m, skin, lx: ok ? 0 : bad ? 0 : lx, ly: ok ? 0 : bad ? 1 : .9, lid: ok ? 1 : bad ? .5 : m.lid + this.blink });
-      K.brows(g, 0, -5, 5, 5.6, bad ? -.5 : m.tilt, m.lift, 1.1, '#7b3f26'); K.blob(g, [-1.8, 2.6, 0, -1.6, 2.2, 2.6, 0, 5], '#db8a70');
-      K.blob(g, [-6.4, 7.6, -3, 5.4, 0, 6.2, 3, 5.4, 6.4, 7.6, 3, 8.6, 0, 7.8, -3, 8.6], '#7b3f26'); K.mouth(g, 0, 9.8, 5.6, bad ? -.8 : m.mood, ok ? .3 : m.open * .6, { noTeeth: true }); g.restore(); g.restore();
+      K.brows(g, 0, -5, 5, 5.6, bad ? -.5 : m.tilt, m.lift, 1.1, V.hair[0]); K.blob(g, [-1.8, 2.6, 0, -1.6, 2.2, 2.6, 0, 5], V.nose);
+      K.blob(g, [-6.4, 7.6, -3, 5.4, 0, 6.2, 3, 5.4, 6.4, 7.6, 3, 8.6, 0, 7.8, -3, 8.6], V.hair[0]); K.mouth(g, 0, 9.8, 5.6, bad ? -.8 : m.mood, ok ? .3 : m.open * .6, { noTeeth: true }); g.restore(); g.restore();
       // board and shirt
       K.line(g, [58, 92, 74, 114], 2.4, '#8a94a0'); K.line(g, [80, 92, 62, 114], 2.4, '#b7c0c9');
-      K.blob(g, [2, 80, 3, 66, 10, 61, 84, 61, 96, 67, 100, 78, 96, 89, 84, 95, 10, 95, 3, 91], '#4e5d74'); K.blob(g, [2, 78, 3, 64, 10, 59, 84, 59, 96, 65, 100, 76, 96, 87, 84, 93, 10, 93, 3, 89], '#d9534f'); for (let i = 0; i < 9; i++) K.line(g, [8 + i * 10.6, 61.5, 8 + i * 10.6, 91], .8, '#ef8a7a');
+      K.blob(g, [2, 80, 3, 66, 10, 61, 84, 61, 96, 67, 100, 78, 96, 89, 84, 95, 10, 95, 3, 91], '#4e5d74'); K.blob(g, [2, 78, 3, 64, 10, 59, 84, 59, 96, 65, 100, 76, 96, 87, 84, 93, 10, 93, 3, 89], V.cloth[0]); for (let i = 0; i < 9; i++) K.line(g, [8 + i * 10.6, 61.5, 8 + i * 10.6, 91], .8, V.cloth[1]);
       if (!ok) {
         const shirt = () => K.blob(g, [12, 78, 13, 66, 22, 63, 80, 62.4, 90, 66, 92, 78, 90, 88, 80, 91.6, 22, 91, 13, 89]);
         g.save(); shirt(); g.fillStyle = '#eef4fb'; g.fill(); g.clip(); g.fillStyle = '#cfe0f0'; g.fillRect(8, 86, 90, 10); K.line(g, [14, 77, 92, 77], .7, '#b8cbe0'); for (let i = 0; i < 6; i++) K.ell(g, 30 + i * 11, 77, 1, 1, '#8fa9c4');
