@@ -33,11 +33,11 @@
     step(dt, h) {
       this.t += dt; if (this.state !== 'work') this.endT += dt;
       const f = this.flip ? -1 : 1, H = this.h = this.h || {};
-      H.x = this.flip ? 100 - h.x : h.x; H.y = h.y; H.vx = h.vx * f; H.vy = h.vy; H.speed = h.speed; H.down = h.down && this.state === 'work'; H.avg = h.avg; H.z = h.z;
+      H.x = this.flip ? 100 - h.x : h.x; H.y = h.y; H.vx = h.vx * f; H.vy = h.vy; H.speed = h.speed; H.down = h.down && this.state === 'work'; H.avg = h.avg; H.fret = h.fret || 0; H.z = h.z;
       this.content = Math.max(0, this.content - dt);
       if (this.graceT > 0) this.graceT -= dt;
       this.touch = 0; this.work(dt, H);
-      if (this.tame) for (const k of ['bored', 'cross', 'heat']) if (this[k] > .9) this[k] = .9; // the first floor cannot be lost
+      if (this.tame) for (const k of ['bored', 'cross', 'heat', 'slosh']) if (this[k] > .9) this[k] = .9; // the first floor cannot be lost
       this.idleT = this.progress > this.pp + 1e-6 ? 0 : this.idleT + dt; this.pp = this.progress;
       if (this.state === 'work') { this.danger = clamp(this.danger); if (this.touch) this.started = true; }
       // Live warning: say what the glove is doing wrong before it costs anything.

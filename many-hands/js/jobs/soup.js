@@ -40,7 +40,7 @@
   ];
   class Soup extends MH.Job {
     constructor(o) {
-      super('soup', o); this.f = new Fluid(); this.f.dollop(-.15, -.1, .4, 1); this.f.dollop(.42, .32, .2, 1); this.heat = 0; this.rev = 0; this.acc = 0; this.rise = 0; this.splats = []; this.stain = 0;
+      super('soup', o); this.slosh = 0; this.spillT = 0; this.fr = 0; this.dir = 0; this.held = 0; this.f = new Fluid(); this.f.dollop(-.15, -.1, .4, 1); this.f.dollop(.42, .32, .2, 1); this.heat = 0; this.rev = 0; this.acc = 0; this.rise = 0; this.splats = []; this.stain = 0;
       this.bits = Array.from({ length: 15 }, (_, i) => { const a = this.r() * TAU, q = Math.sqrt(this.r()) * .8; return { x: Math.cos(a) * q, y: Math.sin(a) * q, a: this.r() * TAU, k: i < 4 ? 'egg' : i < 8 ? 'beet' : 'dill' }; });
       this.px = 0; this.py = 0;
     }
@@ -51,13 +51,19 @@
       this.rev = damp(this.rev, clamp(w, -4, 4), 2.7, dt); const q = Math.abs(this.rev);
       if (on && q > .25) { const k = clamp(q / .7, .35, 1.25); this.good(dt, .1 * k, 1.5); this.heat = Math.max(0, this.heat - dt * .55); }
       else if (this.graceT <= 0) this.heat += dt / 11.5 * this.pace * (on && h.speed > 20 ? .35 : 1);
+      // Changing direction slops it over the side. One change is a wobble; a scribble is nothing but changes.
+      this.fr = damp(this.fr, clamp(w, -4, 4), 9, dt); if (!h.down) this.dir = 0;
+      this.spillT -= dt;
+      if (on && Math.abs(this.fr) > .4) { const d = Math.sign(this.fr); if (this.dir && d !== this.dir && this.spillT <= 0) { this.spillT = .4; this.slosh = Math.min(this.tame ? .9 : 2, this.slosh + .3); /* the first floor cannot be lost */ this.held = 0; this.why = 'SPILLED'; this.emit('splat', .45); if (this.slosh > .4) this.hurt = 1; for (let i = 0; i < 6; i++) this.slop(x, y, h); } this.dir = d; }
+      this.held = this.dir && Math.sign(this.fr) === this.dir ? this.held + dt : 0;
+      this.slosh = Math.max(0, this.slosh - dt * (this.held > .6 ? .3 : .08)); // steady stirring is forgiven
       if (on && h.avg > 430) { this.heat += dt * .75; this.why = 'TOO FAST'; if (this.r() < dt * 16) this.slop(x, y, h); }
-      this.danger = this.heat; if (this.heat >= 1) { if (!(on && h.avg > 430)) this.why = 'IGNORED'; this.fail('burn'); }
+      this.danger = Math.max(this.heat, this.slosh); if (this.slosh >= 1) { this.why = 'SPILLED'; for (let i = 0; i < 34; i++) this.slop(x, y, h); this.fail('splat'); } else if (this.heat >= 1) { if (!(on && h.avg > 430)) this.why = 'IGNORED'; this.fail('burn'); }
     }
-    slop(x, y, h) { this.puffs.add({ x: h.x, y: h.y - 6, vx: h.vx * .25 + (this.r() - .5) * 60, vy: -50 - this.r() * 70, g: 260, r: 1.4 + this.r() * 1.6, c: mix('#a3123f', '#ffc4d2', this.progress), t: .8 }); if (this.splats.length < 26 && this.r() < .4) this.splats.push([8 + this.r() * 84, 4 + this.r() * 34, .8 + this.r() * 2]); }
+    slop(x, y, h) { this.puffs.add({ x: h.x, y: h.y - 6, vx: h.vx * .25 + (this.r() - .5) * 60, vy: -50 - this.r() * 70, g: 260, r: 1.4 + this.r() * 1.6, c: mix('#a3123f', '#ffc4d2', this.progress), t: .8 }); if (this.splats.length < 34 && this.r() < .4) this.splats.push([8 + this.r() * 84, 4 + this.r() * 34, .8 + this.r() * 2]); }
     onBad() { this.stain = 1; }
     anim(dt, h) {
-      this.acc += dt; this.rise = damp(this.rise, this.state === 'bad' ? 1.15 : this.heat, 6, dt);
+      this.acc += dt; this.rise = damp(this.rise, this.state === 'bad' ? 1.15 : Math.max(this.heat, this.slosh * .7), 6, dt);
       if (this.acc > 1 / 62) {
         const s = Math.min(.033, this.acc); this.acc = 0; const x = clamp((h.x - CX) / RX, -.86, .86), y = clamp((h.y - CY) / RY, -.86, .86);
         if (this.state !== 'bad') {
@@ -65,10 +71,10 @@
           this.f.goal = this.progress * .6; this.f.step(s, this.state === 'done' ? s * 1.2 : this.touch ? s * (.05 + this.progress * .6) : 0);
           for (const b of this.bits) { const i = (b.x + 1) / 2 * N - .5, j = (b.y + 1) / 2 * N - .5, u = this.f.samp(this.f.u, N, i, j), v = this.f.samp(this.f.v, N, i, j); b.x += u * s; b.y += v * s; b.a += (u + v) * s * .8; const r = Math.hypot(b.x, b.y); if (r > .86) { b.x *= .86 / r; b.y *= .86 / r; } }
         }
-        this.f.paint(this.state === 'bad' ? Math.min(1, this.endT * 2) : clamp(this.heat - .75) * 1.5);
+        this.f.paint(this.state === 'bad' && this.kind !== 'splat' ? Math.min(1, this.endT * 2) : clamp(this.heat - .75) * 1.5);
       }
       const hot = this.heat; if (this.r() < dt * (1.5 + hot * 14)) this.puffs.add({ x: 22 + this.r() * 56, y: 40 - hot * 10, vx: (this.r() - .5) * 6, vy: -10 - hot * 14, r: 2.5, r1: 7 + hot * 5, c: mix('#fff7ef', '#6a5560', clamp(hot * 1.5 - .7)), a: .22 + hot * .25, t: 1.6 });
-      if (this.state === 'bad' && this.r() < dt * 9) this.puffs.add({ x: 34 + this.r() * 32, y: 40, vx: (this.r() - .5) * 8, vy: -26, r: 5, r1: 14, c: '#3a3038', a: .5, t: 1.6 });
+      if (this.state === 'bad' && this.kind !== 'splat' && this.r() < dt * 9) this.puffs.add({ x: 34 + this.r() * 32, y: 40, vx: (this.r() - .5) * 8, vy: -26, r: 5, r1: 14, c: '#3a3038', a: .5, t: 1.6 });
     }
     paintBack(g) {
       const v = LOOKS[this.look % 3]; K.wall(g, ...v.wall);

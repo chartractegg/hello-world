@@ -9,7 +9,7 @@
   ];
   class Iron extends MH.Job {
     constructor(o) {
-      super('iron', o); this.scorch = 0; this.marks = []; this.cur = null; this.avg = 200; this.dodge = 0;
+      super('iron', o); this.crease = 0; this.scorch = 0; this.marks = []; this.cur = null; this.avg = 200; this.dodge = 0;
       this.cr = Array.from({ length: 74 }, (_, i) => { const x = lerp(15, 88, (i % 15 + this.r()) / 15), y = lerp(66, 90, (((i / 15) | 0) + this.r()) / 5), a = this.r() * 3.1, l = 3 + this.r() * 4; return { x, y, dx: Math.cos(a) * l, dy: Math.sin(a) * l * .55, b: (this.r() - .5) * 4, v: 1 }; });
     }
     work(dt, h) {
@@ -21,11 +21,13 @@
         if (this.avg < 26) { this.scorch += dt / 1.6; this.why = 'STOPPED'; if (!this.cur) { this.cur = { x: h.x, y: h.y, a: 0 }; this.marks.push(this.cur); if (this.marks.length > 8) this.marks.shift(); } this.cur.a = Math.max(this.cur.a, clamp(this.scorch)); if (this.scorch > .3 && this.r() < dt * 22) this.steam(h, 0); }
         else this.cur = null;
       } else this.cur = null;
+      // Scrubbing at it puts the creases back.
+      if (on && h.fret > 3.2) { this.crease += dt * clamp((h.fret - 2) / 5, .3, .75); this.why = 'CREASED'; for (const c of this.cr) { const dx = (c.x - h.x) / 13, dy = (c.y - h.y) / 8.5; if (dx * dx + dy * dy < 1) c.v = Math.min(1, c.v + dt * 5); } } else this.crease = Math.max(0, this.crease - dt * .3);
       if (!(on && this.avg < 26)) this.scorch = Math.max(0, this.scorch - dt * .22);
-      this.danger = clamp(this.scorch); if (this.scorch >= 1) this.fail('scorch');
+      this.danger = clamp(Math.max(this.scorch, this.crease)); if (this.scorch >= 1) { this.why = 'STOPPED'; this.fail('scorch'); } else if (this.crease >= 1) { this.why = 'CREASED'; for (const c of this.cr) c.v = 1; this.fail('crease'); }
     }
     steam(h, clean) { this.puffs.add({ x: h.x + (this.r() - .5) * 18, y: h.y - 4, vx: (this.r() - .5) * 14, vy: -20 - this.r() * 14, r: 2.4, r1: 8 + (clean ? 0 : 6), c: clean ? '#ffffff' : '#5b4b52', a: clean ? .4 : .55, t: 1 + (clean ? 0 : .6) }); }
-    anim(dt) { this.dodge = damp(this.dodge, clamp(this.scorch * 1.8), 4, dt); if (this.state === 'bad' && this.r() < dt * 12) this.puffs.add({ x: this.gx, y: this.gy - 6, vx: 4, vy: -24, r: 3, r1: 12, c: '#4a3c44', a: .55, t: 1.5 }); }
+    anim(dt) { this.dodge = damp(this.dodge, clamp(this.scorch * 1.8), 4, dt); if (this.state === 'bad' && this.kind !== 'crease' && this.r() < dt * 12) this.puffs.add({ x: this.gx, y: this.gy - 6, vx: 4, vy: -24, r: 3, r1: 12, c: '#4a3c44', a: .55, t: 1.5 }); }
     paintBack(g) {
       K.wall(g, ...LOOKS[this.look % 3].wall);
       // the front door he should have left through

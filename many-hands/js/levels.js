@@ -1,5 +1,6 @@
 // Ten floors. Each is built around one gesture that pleases everybody at once; `move` is that gesture as a path,
 // used for the ghost hint and by the test bots that prove the floor can be won.
+// `all: 1` means nobody on that floor may be left unhappy.
 (function (MH) {
   const TAU = Math.PI * 2, { lerp, clamp } = MH;
   // One loop: down the left side at x = left[i] (a new column each time round), right along the bottom, up, back over the top.
@@ -20,11 +21,11 @@
       jobs: [{ t: 'razor', at: 0 }, { t: 'soup', at: 1, need: .9 }], path: loop({ rps: .8, left: cheeks, right: 80, top: 34, bot: 84 }) },
     { name: 'Second floor', ad: 'Three flats, one of you. We assume you have a system.', move: 'The usual', par: 18, pace: 1, hold: 3.5, span: 1.28,
       jobs: [{ t: 'cat', at: 0, need: 1 }, { t: 'razor', at: 1 }, { t: 'soup', at: 2, need: 1.1 }], path: loop({ rps: .78, left: cheeks, right: 80, top: 34, bot: 88 }) },
-    { name: 'Third floor', ad: 'Artist seeks movement. Man seeks shirt. Tram in ten minutes.', move: 'The commute', par: 24, pace: 1, hold: 3.5, span: 5,
+    { name: 'Third floor', ad: 'Artist seeks movement. Man seeks shirt. Tram in ten minutes.', move: 'The commute', par: 24, all: 1, pace: 1, hold: 3.5, span: 5,
       jobs: [{ t: 'painter', at: 0, need: 1 }, { t: 'iron', at: 1, need: 1 }, { t: 'soup', at: 3, need: .6 }], path: t => { const cx = 42 + 24 * Math.sin(t * .95), cy = 54 + 22 * Math.sin(t * .52 + 1), a = t * TAU * .85; return { x: cx + 16 * Math.cos(a), y: cy - 17 * Math.sin(a), down: true }; } },
     { name: 'Fourth floor', ad: 'Gentleman requires help with a stiff dial. Discretion assured. All blinds pull down, should you have doubts.', move: 'The polite refusal', par: 20, pace: 1.1, hold: 4.5, span: 1.35, blind: 1,
       jobs: [{ t: 'cat', at: 0, need: 1.1 }, { t: 'soup', at: 1, need: 1.1 }, { t: 'burglar', at: 2 }, { t: 'iron', at: 3, need: .8 }], path: loop({ rps: .74, left: [20, 26, 14], right: 86, top: 40, bot: 86 }) },
-    { name: 'Fifth floor', ad: 'Baby finally asleep. If you wake it you may keep it.', move: 'The barber\u2019s J', par: 16, pace: 1.15, hold: 4, span: 3.2, win: { razor: 1.9, iron: 1.2, pram: 1.3 },
+    { name: 'Fifth floor', ad: 'Baby finally asleep. If you wake it you may keep it.', move: 'The barber\u2019s J', par: 16, all: 1, pace: 1.15, hold: 4, span: 3.2, win: { razor: 1.9, iron: 1.2, pram: 1.3 },
       jobs: [{ t: 'razor', at: 0 }, { t: 'iron', at: 1, need: .8 }, { t: 'pram', at: 3, need: 1 }], path: way([...shave(20), [44, 84, .5, 1], [22, 88, .5, 1], [40, 82, .4, 1], ...shave(29), [56, 86, .55, 1], [34, 90, .5, 1], [54, 80, .45, 1], ...shave(47), [72, 82, .55, 1], [52, 90, .5, 1], [70, 88, .4, 1], ...shave(38), [66, 86, .55, 1], [88, 78, .5, 1], [70, 68, .45, 1], ...shave(14), [38, 90, .5, 1], [16, 86, .5, 1], [36, 80, .4, 1], ...shave(53), [78, 90, .55, 1], [90, 72, .4, 1], [68, 80, .5, 1]]) },
     { name: 'Sixth floor', ad: 'Dog needs a firm tug, now and then. Not constantly. He is not a lawnmower.', move: 'Snap and crawl', par: 17, pace: 1.2, hold: 4, span: 1.93, win: { cat: 1.6, dog: 2.6, soup: 1.1 },
       jobs: [{ t: 'cat', at: 0, need: 1.1 }, { t: 'dog', at: 1, need: 1 }, { t: 'soup', at: 2, need: 1.2 }], path: way([[24, 58, .3, 1, 1], [32, 82, .28, 1, 1], [56, 88, .32, 1, 1], [80, 80, .34, 1, 1], [84, 58, .28, 1, 1], [76, 36, .3, 1, 1], [28, 36, .1, 1, 1]]) },
@@ -40,7 +41,7 @@
   // The office explains, plainly, what went wrong. Everyone else is less help.
   MH.TIPS = {
     'WRONG WAY': 'Cats run from head to tail. So should you.', 'TOO FAST': 'Slower. They can all feel it.', 'SIDEWAYS': 'Razors go down, never across. Lift off between strokes if you have to.',
-    'STOPPED': 'An iron has to keep moving.', 'IGNORED': 'Somebody waited too long. One round shape often covers several flats.',
+    'STOPPED': 'An iron has to keep moving.', 'CREASED': 'Long strokes flatten a shirt. Scribbling puts the creases back.', 'SPILLED': 'Pick a direction and keep stirring that way. Every change of mind lands on the cooker.', 'IGNORED': 'Somebody waited too long. One round shape often covers several flats.',
     'THAT WAS A BURGLARY': 'Look at the portrait. Is that the person asking? If not, pull the blind.', 'HALF DONE': 'Turn a job down before you start it, not after.',
     unison: 'A gold window is a pleased one. When all of them are gold at once, all the work goes faster.'
   };
@@ -50,7 +51,7 @@
     cat: { good: ['The cat now expects this daily. I have a job.', 'He has not looked at me like that in nine years.'], bad: ['That mug was from Sopot. The cat is not sorry and neither, I notice, are you.', 'He went for the glove. I would have gone for the glove.'], refused: ['He waited at the window until four. I have shown him which door is yours.'] },
     soup: { good: ['The soup was acceptable. My sister has been told I made it.', 'I had two bowls. Do not read anything into it.'], bad: ['To those asking about the burning smell: yes. Since Tuesday.', 'The ceiling is pink. The ceiling was not pink.'], refused: ['We had sandwiches.'] },
     razor: { good: ['My husband looks ten years younger. Please put it back.', 'He keeps touching his own face. We are late because of it.'], bad: ['The wedding photographer is charging extra per tissue.', 'He was asked if he had fallen through something.'], refused: ['I did the left side myself. Do not look at the left side.'] },
-    iron: { good: ['The shirt is excellent. There were also trousers.', 'I was the best-dressed man at the tram stop. Nobody said so.'], bad: ['My shirt now has a window. The flat already had windows.', 'I am told it is a \u201cstatement\u201d. The statement is an iron.'], refused: ['I attended the christening in my coat. It was thirty degrees. I kept it buttoned.'] },
+    iron: { good: ['The shirt is excellent. There were also trousers.', 'I was the best-dressed man at the tram stop. Nobody said so.'], bad: ['My shirt now has a window. The flat already had windows.', 'I am told it is a \u201cstatement\u201d. The statement is an iron.', 'The shirt went in with six creases. It has come back with a family.'], refused: ['I attended the christening in my coat. It was thirty degrees. I kept it buttoned.'] },
     pram: { good: ['Baby asleep. Whoever is drilling on six, I know your car.', 'We slept four hours. My wife and I have been reintroduced.'], bad: ['It is 3:40 a.m. Since I am up: the bins are a disgrace.', 'She can be heard from the bus stop. People have moved the bus stop.'], refused: ['No, no. I will rock it. I have only been awake since March.'] },
     dog: { good: ['The dog is tired for the first time since 2019. Do not ring the bell.', 'He slept through the postman. The postman is upset.'], bad: ['FREE TO COLLECT: sofa, some.', 'We sit on the floor now. He has the rug picked out.'], refused: ['He is taking the rope door to door. Discuss it with him.'] },
     painter: { good: ['The exhibition is on the landing. Attendance has been noted.', 'It sold. We are all being very careful what we say.'], refused: ['She has framed the blank one.'] },

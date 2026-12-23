@@ -6,6 +6,7 @@ Whatever you do in one kitchen, you also do in three others. Stroke the cat too 
 - **Play**: serve `many-hands/` with any static server and open it, for example `npx serve many-hands` or `python3 -m http.server`. There is no build step and nothing to install. Fonts come from Google Fonts; without a connection it falls back to system fonts.
 - **Control**: drag on the red doormat, or straight on a window. Pull the ring to close a blind and turn a job down.
 - **Scoring**: a pleased window is lined in gold. When every window is gold at once, the mat's border fills, and a full border names the move you found.
+- **Scribbling**: soup spills when you keep changing direction, and scrubbing puts the creases back into a shirt. On the third and fifth floors one complaint ends the floor.
 - **Modes**: ten floors, a Double Shift that speeds up until three flats complain, and Today's Block, which is the same building for everybody on a given date.
 
 ## Files

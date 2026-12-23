@@ -160,11 +160,22 @@
   cv.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('touchmove', e => { if (e.target === cv) e.preventDefault(); }, { passive: false });
   function begin() { if (G.mode === 'ready') { G.mode = 'play'; $('ad').className = ''; for (const j of G.live) j.job.graceT = j.def.late ? 6 : 3.2; } }
 
+  // How much of a scribble is this? Sharp turns per second, counted more when the hand is quick. A slow back-and-forth
+  // stays under 2.6, every floor's own gesture under 2.4, and a scrub is 4 and up.
+  function fret(h, dt) {
+    if (!h.down) { h.hx = h.hy = 0; h.turns = damp(h.turns || 0, 0, 2, dt); h.fret = 0; return; }
+    if (h.speed > 25) {
+      const ux = h.vx / h.speed, uy = h.vy / h.speed;
+      if (ux * h.hx + uy * h.hy < -.25) { h.turns += 1; h.hx = ux; h.hy = uy; }
+      else { h.hx = damp(h.hx, ux, 14, dt); h.hy = damp(h.hy, uy, 14, dt); const m = Math.hypot(h.hx, h.hy) || 1; h.hx /= m; h.hy /= m; }
+    }
+    h.turns = damp(h.turns, 0, 1.2, dt); h.fret = h.turns * 1.2 * Math.min(2, h.avg / 200);
+  }
   function stepHand(dt) {
     const h = hand; const k = h.land > 0 ? 60 : 62, ox = h.x, oy = h.y; h.x = damp(h.x, h.tx, k, dt); h.y = damp(h.y, h.ty, k, dt);
     if (h.press) { if (h.land > 0) { h.land -= dt; if (h.land <= 0) { h.x = h.tx; h.y = h.ty; h.down = true; h.vx = h.vy = 0; for (const c of G.live) if (c.job.state === 'work') c.job.land(); Snd.event('touch', { power: .5 }); return; } } } else h.down = !!h.auto && G.mode === 'title';
     const vx = (h.x - ox) / dt, vy = (h.y - oy) / dt; h.vx = damp(h.vx, vx, 34, dt); h.vy = damp(h.vy, vy, 34, dt);
-    h.speed = h.down ? Math.hypot(h.vx, h.vy) : 0; h.avg = damp(h.avg, h.speed, 2.6, dt);
+    h.speed = h.down ? Math.hypot(h.vx, h.vy) : 0; h.avg = damp(h.avg, h.speed, 2.6, dt); fret(h, dt);
   }
 
   // ---- level flow ---------------------------------------------------------------------------
@@ -178,7 +189,7 @@
     G.blk = blockOf(n); G.live = G.lv.jobs.map(d => putJob(cellAt(G.blk, d.at), d, { blind: G.lv.blind || n > 4, pace: G.lv.pace, look: lookOf(n, d.t), win: G.lv.win && G.lv.win[d.t], tame: n === 0, grace: d.late ? 6 : 3.2 }));
     const names = G.lv.jobs.filter(d => d.t !== 'painter').map(d => MH.NAMES[d.t]); for (const c of G.live) c.job.title = `Untitled (${names.join(', ')})`;
     Object.assign(G, { complaints: 0, time: 0, unison: 0, uTotal: 0, best: 0, unisonNeed: G.lv.hold, moveGot: null, ghost: 0, ghostT: 0, revealed: true, trace: [], solo: null, stuck: 0, sum: 0, quota: 0 });
-    const real = G.lv.jobs.filter(d => d.t !== 'burglar').length; G.quota = real > 2 ? real - 1 : real; G.lives = real - G.quota + 1; // how many complaints it takes to be sent home
+    const real = G.lv.jobs.filter(d => d.t !== 'burglar').length; G.quota = real > 2 && !G.lv.all ? real - 1 : real; G.lives = real - G.quota + 1; // how many complaints it takes to be sent home
     if (n === 0) { G.solo = G.live[0]; G.revealed = false; G.live[1].hidden = true; }
     clearTouch(); G.mode = 'pan'; G.padHide = first === 'result' ? 0 : 1; Snd.music('play'); slips(); $('floor').textContent = G.lv.name; $('bar').className = 'on';
     const d0 = G.dusk ?? 0; G.duskFrom = d0; G.duskTo = n; go(G.solo ? viewCell(G.solo) : viewBlock(G.blk), first === 'title' || first === 'all' ? 2.1 : 1.5, () => { for (const c of G.shut || []) if (c.demo) { c.demo = false; restoreCell(c); } G.shut = null; G.mode = 'ready'; G.idle = 0; hand.x = hand.tx = 74; hand.y = hand.ty = 98; $('ad').innerHTML = ''; const p = document.createElement('p'); p.textContent = G.lv.ad; $('ad').append(p); $('ad').className = 'on'; });
@@ -242,7 +253,7 @@
       if (c.hidden) { j.progress = p0; j.heat = h0; j.danger = 0; j.events.length = 0; } // next door has been getting every stroke all along; it just hasn't counted yet
       if (j.events.length) jobEvents(c);
       if (c.job.type === 'burglar' && c.job.state === 'work' && on) c.hint = c.job.progress > .1 || G.time > 5 ? .5 + .5 * Math.sin(G.t * 6) : 0;
-      if (active && c.job.state === 'work' && c.job.type !== 'burglar') { open++; if (G.level === 0 ? c.job.content > 0 : c.job.glad) pleased++; }
+      if (active && c.job.state === 'work' && c.job.type !== 'burglar') { open++; if (G.level === 0 ? c.job.content > 0 : c.job.glad && c.job.danger < .5) pleased++; /* half-way to a complaint is not pleased */ }
     }
     if (!on) return; G.time += dt; if (G.shift) { G.shift.t += dt; G.shift.pace = 1.1 + Math.min(3, G.shift.done * .085); }
     if (!G.revealed && G.live[0].job.progress > .3) reveal();
@@ -266,7 +277,7 @@
       G.shift ? shiftResult() : result(done >= G.quota && G.complaints < G.lives, done); }, 1500);
   }
   const pick = (a, n) => a[Math.abs(n) % a.length];
-  function notesFor(max = 2) { const rank = { bad: 0, refused: 1, done: 2 }; return G.live.filter(c => c.out && MH.NOTES[c.job.type]).sort((a, b) => (rank[a.out] - rank[b.out]) || (a.job.type === 'burglar' ? -1 : 0)).slice(0, max).map(c => { const arr = MH.NOTES[c.job.type][c.out === 'done' ? 'good' : c.out]; const idx = c.out === 'bad' && c.job.type === 'cat' ? (c.job.kind === 'scratch' ? 1 : 0) : c.out === 'bad' && c.job.type === 'soup' ? (c.job.why === 'TOO FAST' ? 1 : 0) : c.i + G.fails + (save.stamps[G.level] ? 1 : 0); return arr && arr.length ? { text: pick(arr, idx), flat: 40 - c.i } : null; }).filter(Boolean); }
+  function notesFor(max = 2) { const rank = { bad: 0, refused: 1, done: 2 }; return G.live.filter(c => c.out && MH.NOTES[c.job.type]).sort((a, b) => (rank[a.out] - rank[b.out]) || (a.job.type === 'burglar' ? -1 : 0)).slice(0, max).map(c => { const arr = MH.NOTES[c.job.type][c.out === 'done' ? 'good' : c.out]; const idx = c.out === 'bad' && c.job.type === 'cat' ? (c.job.kind === 'scratch' ? 1 : 0) : c.out === 'bad' && c.job.type === 'soup' ? (c.job.why === 'IGNORED' ? 0 : 1) : c.out === 'bad' && c.job.type === 'iron' ? (c.job.why === 'CREASED' ? 2 : (c.i + G.fails) % 2) : c.i + G.fails + (save.stamps[G.level] ? 1 : 0); return arr && arr.length ? { text: pick(arr, idx), flat: 40 - c.i } : null; }).filter(Boolean); }
   function noteEls(list) { const box = $('notes'); box.innerHTML = ''; for (const n of list) { const d = document.createElement('div'); d.className = 'note'; const p = document.createElement('p'); p.textContent = n.text; const s = document.createElement('span'); s.textContent = typeof n.flat === 'number' ? 'Flat ' + n.flat : n.flat; d.append(p, s); box.append(d); } }
   function result(won, done) {
     const shut = G.live.filter(c => c.out === 'refused' && c.job.type !== 'burglar').length, bad = G.live.filter(c => c.out === 'bad').length, st = (G.complaints === 0 && !shut ? 1 : 0) | (G.time <= G.lv.par ? 2 : 0) | (G.moveGot ? 4 : 0);

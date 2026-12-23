@@ -1178,6 +1178,12 @@
       hiss({ t: o.t, g: 0.8, a: 0.008, h: 0.3, d: 0.55, buf: S.crackle, type: 'highpass', f: 1200, dest: o.d, sfx: true });
       hiss({ t: o.t, g: 0.2, a: 0.01, h: 0.15, d: 0.5, f: 5200, to: 2500, q: 1.5, dest: o.d, sfx: true });
     },
+    crease: function (o) { // a shirt being screwed up like a letter
+      o.duck(0.45, 0.6);
+      for (var i = 0; i < 9; i++) {
+        hiss({ t: o.t + i * 0.035 + rnd() * 0.02, g: 0.16 + rnd() * 0.24, a: 0.002, d: 0.03 + rnd() * 0.05, f: 1400 + rnd() * 2600, q: 1.4, dest: o.d, sfx: true });
+      }
+    },
     cry: function (o) {
       o.duck(0.42, 1.4);
       [[0, 430, 0.36], [0.45, 470, 0.34], [0.86, 520, 0.6]].forEach(function (c) {
