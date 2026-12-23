@@ -20,7 +20,7 @@ button.main{background:var(--red);border-color:var(--red);color:#fff}button:focu
 #mute,#restart{position:fixed;bottom:calc(var(--b) - 8px);min-height:44px;border:0;font-size:14px;font-weight:600;color:var(--paper);opacity:.75;padding:0 12px}[data-tone=dark] :is(#mute,#restart){color:var(--ink)}#mute{right:12px}#restart{left:12px}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#33495a;color:var(--paper);font:400 24px/1.2 var(--sign);transition:opacity .6s}#load.off{opacity:0;pointer-events:none}
 #receipt,#about{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(var(--b) - 2px);pointer-events:none;overflow:auto;touch-action:pan-y}
-#receipt .slip{transform:translateY(110%);transition:transform 1.1s cubic-bezier(.2,.9,.25,1)}#receipt.on .slip{transform:none}#receipt.low .slip{transform:translateY(calc(100% - 58px));overflow:hidden}#receipt.on{pointer-events:auto}#receipt.under{visibility:hidden}
+#receipt .slip{transform:translateY(110%);transition:transform 1.1s cubic-bezier(.2,.9,.25,1)}#receipt.on .slip{transform:none}#receipt.low .slip{transform:translateY(calc(100% - 66px));overflow:hidden}#receipt.on{pointer-events:auto}#receipt.under{visibility:hidden}
 .slip{pointer-events:auto;width:100%;max-width:430px;max-height:100%;overflow:auto;background:#fdfdf9;border-radius:14px;padding:20px 20px 18px;box-shadow:0 14px 40px rgba(16,28,36,.32);touch-action:pan-y}
 .slip h2{font:400 25px/1 var(--sign);margin:0 0 8px}.slip ul{list-style:none;margin:0;padding:0}
 #lines{margin-bottom:18px}#lines li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #d9ddd6}#lines i{width:14px;height:14px;border-radius:50%;flex:none}#lines span{flex:1}#lines b{font-weight:600;font-variant-numeric:tabular-nums}
@@ -28,3 +28,4 @@ button.main{background:var(--red);border-color:var(--red);color:#fff}button:focu
 #even{margin:0 0 16px}.row{display:flex;gap:10px;justify-content:flex-end}.row button{flex:1}
 #about p{margin:0 0 12px}#about .small{font-size:15px;color:#42545c}
 @media (prefers-reduced-motion:reduce){.ring.ask{animation:none}#receipt .slip{transition:none}}
+.grip{display:block;width:44px;height:5px;border-radius:3px;background:#b9c0bf;margin:-8px auto 11px}

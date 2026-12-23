@@ -5,9 +5,9 @@ const TONE = ['light', 'dark', 'dark', 'dark', 'light', 'dark'];
 export class UI {
   constructor(game) { this.g = game; this.cap = $('#say'); this.t = 0; this.blocking = false; this.ringL = $('#ringL'); this.ringR = $('#ringR'); this.region(0); this.rings('L');
     const fresh = () => { game.saved = true; try { localStorage.removeItem('due-back-1'); } catch {} location.reload(); }; $('#again').onclick = $('#restart').onclick = fresh;
-    $('#receipt').addEventListener('click', e => { if (!e.target.closest('button')) $('#receipt').classList.toggle('low', e.target.closest('.slip') ? false : undefined); });
+    $('#receipt').addEventListener('click', e => { if (e.target.closest('button')) return; clearTimeout(this.rise); this.slip(e.target.closest('.slip') ? true : !this.slipUp); });
     $('#how').onclick = () => { $('#about').hidden = false; $('#receipt').classList.add('under'); }; $('#back').onclick = () => { $('#about').hidden = true; $('#receipt').classList.remove('under'); };
-    $('#mute').onclick = e => { e.stopPropagation(); this.muted = !this.muted; game.audio.setMuted(this.muted); $('#mute').setAttribute('aria-pressed', this.muted); $('#mute').textContent = this.muted ? 'Sound on' : 'Sound off'; }; }
+    $('#mute').onclick = e => { e.stopPropagation(); this.muted = !this.muted; game.audio.setMuted(this.muted); $('#mute').setAttribute('aria-pressed', this.muted); $('#mute').textContent = this.muted ? 'Unmute' : 'Mute'; }; }
   resumed() { $('#title').hidden = true; $('#restart').hidden = false; this.region(this.g.region); this.taught = 8; this.rings('next'); }          // no welcome back: nothing happened in between
   start() { $('#restart').hidden = true; $('#title').classList.add('gone'); if (this.g.resumed) this.rings(null); else this.taught = 0; }
   region(r) { document.documentElement.dataset.tone = TONE[r]; }
@@ -18,6 +18,7 @@ export class UI {
     const g = this.g; if (g.state === 'walk' && this.taught < 8 && !this.mode?.startsWith?.('B')) { const n = g.trail[g.idx]; if (n && n.foot !== this.shownFoot) { this.shownFoot = n.foot; this.taught++; this.rings(this.taught >= 8 ? null : n.foot); } }
     if (this.mode === 'B' && g.state === 'walk' && g.walker.leap) this.rings(null);
     if (this.mode === 'empty' && g.finale && g.finale.n > 12) this.rings(null); }
+  slip(up) { this.slipUp = up; $('#receipt').classList.toggle('low', !up); }
   receipt(r) {
     const f = $('#lines'), row = (a, b, c) => { const li = document.createElement('li'); const s = document.createElement('i'); s.style.background = c; const x = document.createElement('span'); x.textContent = a; const y = document.createElement('b'); y.textContent = b; li.append(s, x, y); f.append(li); };
     f.textContent = ''; const names = ['Umbrella', 'Kettle', 'Broom', 'Oar', 'Concertina']; OWNERS.forEach((o, i) => row(names[i], i === 3 ? 'never lent' : `${r.perPart[o.part] || 0} steps`, o.color));
@@ -25,6 +26,6 @@ export class UI {
     const pct = r.share.map(v => Math.floor(v * 100)); let left = 100 - pct.reduce((a, b) => a + b, 0); r.share.map((v, i) => [v * 100 % 1, i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left-- > 0) pct[i]++; });
     pct.forEach((v, i) => { const s = document.createElement('i'); s.style.cssText = `flex:${v} 0 0;background:${cols[i]}`; bar.append(s); const li = document.createElement('li'); li.style.setProperty('--c', cols[i]); li.textContent = `${who[i]} ${v}%`; key.append(li); });
     const ms = Math.round(Math.abs(r.diff) * 1000); $('#even').textContent = ms < 6 ? 'I would have said your feet were uneven. I counted, and they are not.' : `I would have said your feet were even. I counted: your ${r.diff > 0 ? 'left' : 'right'} is ${ms} thousandths of a second later.`;
-    $('#receipt').hidden = false; requestAnimationFrame(() => $('#receipt').classList.add('on'));
+    this.slip(false); $('#receipt').hidden = false; requestAnimationFrame(() => $('#receipt').classList.add('on')); this.rise = setTimeout(() => this.slip(true), 6500);      // it arrives folded, so you can look at them first
   }
 }

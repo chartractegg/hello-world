@@ -324,7 +324,8 @@ function rainMesh(n) {
         vec3 sd = normalize(cross(dir,view));
         float t = position.y; float bead = sin(3.14159*clamp(t,0.02,.98));
         vec3 wp = p + dir*(t-.5)*len + sd*sign(position.x)*w*mix(1., 1., uStill)*step(.001,abs(position.x));
-        vA = step(aSeed.w, uRain); vT = t; vX = position.x; gl_Position = projectionMatrix*viewMatrix*vec4(wp, 1.); if (vA < .5) gl_Position = vec4(2.,2.,2.,1.); }`,
+        vA = step(aSeed.w, uRain)*step(2.3, distance(cameraPosition,p));   // none on the lens
+        vT = t; vX = position.x; gl_Position = projectionMatrix*viewMatrix*vec4(wp, 1.); if (vA < .5) gl_Position = vec4(2.,2.,2.,1.); }`,
     fragmentShader: `varying float vA; varying float vT; varying float vX; uniform float uStill; void main(){ float a = mix(.34,.85,uStill); gl_FragColor = vec4(vec3(.90,.96,.97), a*(1.-.35*vT)); }` });
   // a triangle is too crude for a bead: use a diamond
   const d = new THREE.InstancedBufferGeometry();
@@ -350,7 +351,8 @@ export class Prints {
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: false, blending: THREE.CustomBlending, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
       uniforms: { ...U(), uFar: { value: 0 } },
       vertexShader: `${GLSL_WORLD} attribute vec4 iA, iB, iC; uniform float uFar; varying vec4 vC; varying vec2 vQ; varying float vState; varying float vGlow;
-        void main(){ vec2 q = position.xy; vQ = q; q.x *= -iB.x; float c = cos(iA.w), s = sin(iA.w);
+        void main(){ vec2 q = position.xy; vQ = q; q.x *= -iB.x; if (iB.y > .5) q.y *= 1.45;      // stretched like paint on a road, to read at a low angle
+          float c = cos(iA.w), s = sin(iA.w);
           float dist = distance(cameraPosition, iA.xyz); float k = iB.w*(1. + uFar*max(0., dist-14.)*.055);
           vec2 r = vec2(q.x*c - q.y*s, -(q.x*s + q.y*c))*k;
           vec3 wp = vec3(iA.x + r.x, iA.y + .045 + iC.w + uFar*.4, iA.z + r.y);
@@ -358,9 +360,10 @@ export class Prints {
           vC = vec4(iC.rgb, 1.); vState = iB.y; vGlow = iB.z; gl_Position = projectionMatrix*viewMatrix*vec4(wp,1.); }`,
       fragmentShader: `varying vec4 vC; varying vec2 vQ; varying float vState; varying float vGlow;
         void main(){ float edge = length(vQ/vec2(.075,.155)); vec3 c = vC.rgb; float a = 1.;
-          if (vState < .5) { a = .84; c = mix(c, vec3(1.), vGlow*.8); }                                // walked
+          if (vState < .5) { a = .62 + .3*vGlow; c = mix(c, vec3(1.), vGlow*.8); }                                // walked
           else if (vState < 1.5) { a = .97; c = mix(c*(1.+.25*vGlow), vec3(1.,1.,.97), smoothstep(.60,.70,edge)); }            // coming: white rim, owner's colour inside
-          else { a = smoothstep(.50,.72,edge)*.85*vGlow; }                                             // a guess: outline only
+          else if (vState < 2.5) { a = smoothstep(.50,.72,edge)*.85*vGlow; }                                             // a guess: outline only
+          else { a = smoothstep(.62,.72,edge)*vGlow; }
           gl_FragColor = vec4(c,a); }` }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 1;            // after the straw, before anything that stands on it
   }

@@ -387,10 +387,7 @@ export function createAudio(externalCtx) {
     N.revIn = gain(1);
     N.revTone = filt('lowpass', 4000, N.comp);
     N.retS = gain(.8, N.revTone); N.retL = gain(.2, N.revTone);
-    for (const [dur, dec, dark, ret] of [[.7, .14, .35, N.retS], [1.6, .38, .2, N.retL]]) {
-      const c = ctx.createConvolver(); c.normalize = false; c.buffer = renderIR(ctx, dur, dec, dark);
-      N.revIn.connect(c); c.connect(ret);
-    }
+    verb(.7, .14, .35, N.retS); // the longer space is added in idle time
     N.notePan = panBank(N.noteBus);
     N.percPan = panBank(N.percBus);
     N.fxPan = panBank(N.fxBus);
@@ -411,6 +408,10 @@ export function createAudio(externalCtx) {
 
     // beds: rain (hiss + drops) and crickets, silent until asked for
     N.rainG = gain(0, N.bedBus); N.dropG = gain(0, N.bedBus); N.cricketG = gain(0, N.bedBus);
+  }
+  function verb(dur, dec, dark, ret) {
+    const c = ctx.createConvolver(); c.normalize = false; c.buffer = renderIR(ctx, dur, dec, dark);
+    N.revIn.connect(c); c.connect(ret);
   }
   function bed(kind) {
     const [to, g] = { hiss: [N.rainG, .065], drops: [N.dropG, .15], crickets: [N.cricketG, .11] }[kind];
@@ -600,10 +601,11 @@ export function createAudio(externalCtx) {
     // only what the very first steps need, now; the rest in idle slices (or on demand)
     const first = [], later = [];
     for (const n of ['foot', 'lid', 'brush', 'tok', 'rustle']) first.push(() => fx(n, 0));
-    for (const bar of REGIONS[0].bars.slice(0, 2)) {
+    for (const bar of REGIONS[0].bars.slice(0, 1)) {
       for (const m of bar.b) first.push(() => str('thumb', m));
       for (const m of bar.m.slice(0, 2)) first.push(() => str('finger', m));
     }
+    later.push(() => verb(1.6, .38, .2, N.retL));
     for (const kind of ['hiss', 'drops', 'crickets']) later.push(() => bed(kind));
     for (const n of ['foot', 'lid', 'brush', 'tok', 'rustle']) for (let v = 1; v < 3; v++) later.push(() => fx(n, v));
     for (const n of ['flap', 'whump', 'plip', 'gather', 'tick']) later.push(() => fx(n, 0));

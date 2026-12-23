@@ -28,7 +28,8 @@ export class Game {
     this.field = new Field(this.quality); this.scene.add(this.field.group); this.forms = new Forms(this.quality); this.scene.add(this.forms.group);
     this.figs = new Figures(LOOKS); this.scene.add(this.figs.mesh);
     this.walker = new Walker(this.scene, this.figs); this.people = new People(this.scene, this.figs, this.walker);
-    this.prints = new Prints(); this.scene.add(this.prints.mesh); this.arcs = new Arcs(); this.scene.add(this.arcs.mesh); this.puffs = new Puffs(); this.scene.add(this.puffs.mesh); this.born = new Map(); this.pc = [0, 1, 2, 3].map(() => new THREE.Color());
+    this.prints = new Prints(); this.scene.add(this.prints.mesh); this.mark = new Prints(4); this.mark.mesh.renderOrder = 30; this.mark.mesh.material.transparent = true; this.scene.add(this.mark.mesh);   // the next print's rim, drawn again over the body so it is never lost behind it
+     this.arcs = new Arcs(); this.scene.add(this.arcs.mesh); this.puffs = new Puffs(); this.scene.add(this.puffs.mesh); this.born = new Map(); this.pc = [0, 1, 2, 3].map(() => new THREE.Color());
     this.trail = buildTrail(); this.people.addStones(this.trail);
     this.audio = opts.noAudio ? new Proxy({}, { get: () => () => {} }) : createAudio(); this.ui = new UI(this); this.mem = new StepMemory();
     this.idx = 0; this.region = 0; this.state = 'title'; this.world = 0; this.activity = 0; this.actTo = 0; this.now = 0; this.lastTap = -9; this.tau = .47;
@@ -55,12 +56,12 @@ export class Game {
       case 'meet': this.audio.ui(); break;
       case 'given': if (this.flight === null) { this.leaveOwner(); this.tap(side, x, y); } break;
       case 'open': this.tapOpen(side, x, y); break;
-      case 'lift': case 'silence': this.tapOpen(side, x, y); this.state = 'lift'; this.quiet = 0; break;
+      case 'lift': case 'silence': if (this.state === 'silence') this.ui.say('Leave them up.', 0, true); this.tapOpen(side, x, y); this.state = 'lift'; this.quiet = 0; break;
       case 'auto': { const d = -this.walker.pos.z + 2 + Math.random() * 6; this.field.front.seed(pathX(d) + (x / innerWidth - .5) * 5, -d, 2.5); break; }
     }
   }
   up(id) { const t = this.touches.get(id); this.touches.delete(id); if (t) this.ui.touch(t.side, [...this.touches.values()].some(o => o.side === t.side));
-    if (this.state === 'meet' && this.touches.size === 0) { if (this.hold > .45) this.give(); } }
+    if (this.state === 'meet' && this.touches.size === 0) { if (this.hold > (this.meetI === 3 ? .02 : .45)) this.give(); } }                 // the one he never lent goes back at a touch
 
   tap(side) {
     if (this.walker.leap) { this.buffer = { side, t: this.now }; return; }                   // input buffering while airborne
@@ -78,6 +79,7 @@ export class Game {
     else { if (p.last) { this.walker.step(V(p.x - .17 * Math.cos(p.yaw), p.y, p.z + .17 * Math.sin(p.yaw)), 'L', { tau: this.tau }); this.second = { t: .10, p: V(p.x + .17 * Math.cos(p.yaw), p.y, p.z - .17 * Math.sin(p.yaw)) }; }
       else this.walker.step(target, foot, { strength: .8 + u * .5, wrong, tau: this.tau }); }
     this.audio.step({ side: p.foot === 'B' ? 'B' : side, unison: u, accent: p.beats > 1.1 ? 1 : .6, pan: clamp((target.x - this.walker.pos.x) * .8, -.6, .6), leap: !!p.leap });
+    this.wrongs = wrong ? (this.wrongs || 0) + 1 : 0; if (this.wrongs > 1) { this.wrongs = 0; this.ui.taught = 3; this.ui.shownFoot = null; }      // lost the feet: show the rings for a while
     if (wrong) this.audio.scatter(); this.buzz(p.leap ? 22 : wrong ? [6, 30, 6] : 7 + u * 6);
     this.record(p, foot, paused ? this.tau * p.beats : dt, paused, u, wrong); this.idx++; this.advance(); this.wake(1.25 * (this.trail[this.idx]?.beats || 1));
   }
@@ -128,7 +130,7 @@ export class Game {
   enterRegion(r) { this.region = r; this.audio.setRegion(r); const say = ['', 'Quick, quick, slow. This is how she walks.', 'One long, one short. The outline is my guess at your next step.', 'He takes his time.', 'He keeps changing his mind.', 'Nobody’s footprints here. Go where you like.'][r]; if (say) this.ui.say(say, 4.6); this.ui.region(r); }
 
   // ------------------------------------------------------------ giving things back: hold, then lift
-  meet(i) { this.state = 'meet'; this.meetI = i; this.hold = 0; this.meetT = 0; this.ui.say(['The umbrella. Hold it.', 'The head. Hold it.', 'The left leg. Hold it.', 'The right leg. Hold it.', 'The breath. Hold it.'][i], 0); this.ui.rings('hold'); }
+  meet(i) { this.state = 'meet'; this.meetI = i; this.hold = 0; this.meetT = 0; this.idleMeet = 0; this.ui.say(['The umbrella. Hold anywhere.', 'The head. Hold.', 'The left leg.', 'The right leg. He never lent it.', 'The breath.'][i], 0); this.ui.rings(i < 2 ? 'hold' : null); }   // told twice, then trusted
   give() {
     const i = this.meetI, part = PARTS[i], W = this.walker, P = W.parts[part]; this.state = 'given'; this.ui.rings(null); this.activity = 0; this.actTo = 0; this.awake = 0; this.audio.handover(part); this.buzz(18);
     const objs = part === 'broom' || part === 'oar' ? [P.upper, P.lower] : [P.group]; this.flight = { t: 0, i, objs, from: objs.map(o => { o.updateWorldMatrix(true, false); return o.matrixWorld.clone(); }) };
@@ -137,7 +139,7 @@ export class Game {
   }
   landGift() {
     const i = this.flight.i, n = this.returned; this.flight = null; this.shake = .2; this.buzz([10, 40, 18]);
-    this.ui.say([`The umbrella, returned. ${n} steps, one bent rib.`, 'The head. She says it was only ever a kettle.', `The left leg, returned. ${n} steps shorter.`, 'The right leg. He never lent this. The paper says so too.', 'The breath. I had been calling it mine.'][i], 0);
+    this.ui.say([`The umbrella, returned. ${n} steps, one bent rib.`, 'The head. She says it was only ever a kettle.', `The left leg, returned. ${n} steps shorter.`, '', 'The breath. The dancers were waiting for it.'][i], 0);
     this.ui.rings('next'); this.audio.ownerLoop(PARTS[i], 1, -.4); this.save();
   }
   leaveOwner() { const i = this.meetI; this.strawing = PARTS[i]; this.audio.gather(); this.ui.say('', 0); this.ui.rings(null); this.field.front.seed(this.walker.pos.x, this.walker.pos.z, 13, 1.2);
@@ -153,7 +155,7 @@ export class Game {
     if (F.n === 1) this.audio.dryStep(side); else this.audio.step({ side, unison: .9, accent: .6, pan: side === 'L' ? -.3 : .3, straw: true });
     this.buzz(F.n < 4 ? 9 : 4); if (F.n > 1) for (const k of this.mem.constructor === StepMemory ? this.mem.top(a.weights, 6) : []) { const h = this.mem.h[k]; this.arcs.add(V(h.x, h.y + .05, h.z), V(p.x, p.y + .05, p.z), colOwner[h.owner], a.weights[k], this.now); const pr = this.done.find(q => q.x === h.x && q.z === h.z); if (pr) pr.lit = this.now; }
     F.wait = clamp(s.dt, .22, 1.1); this.wake(3); this.awake = 5;
-    if (F.n === 7) this.ui.say('Each step is drawn from the ones you took.', 5.2); if (F.n === 22) this.ui.say('The colours say whose they were first.', 5.2);
+    if (F.n === 7) this.ui.say('Each step is drawn from the ones you took.', 5.2);
     if (F.k > .84 && !this.receipted) { this.receipted = true; this.showReceipt(); }
   }
   showReceipt() {
@@ -185,7 +187,8 @@ export class Game {
     rdt = Math.min(rdt, .05); this.now += rdt; if (this.stop > 0) { this.stop -= rdt; rdt *= .12; }
     // time: it runs while you walk
     if (this.awake > 0) { this.awake -= rdt; this.actTo = 1; } else this.actTo = 0;
-    if (this.state === 'meet') { this.meetT += rdt; this.actTo = Math.max(this.actTo, this.touches.size ? .9 : this.meetT < 1.3 ? 1 : 0); this.hold = clamp(this.hold + (this.touches.size && this.meetT > .35 ? rdt * 1.25 : -rdt * 2), 0, 1); this.walker.hold = this.hold; if (this.hold > .45 && !this.askedLift) { this.askedLift = true; this.ui.say('Now lift.', 0); } if (this.hold < .1 && this.askedLift) { this.askedLift = false; } }
+    if (this.state === 'meet') { this.meetT += rdt; this.actTo = Math.max(this.actTo, this.touches.size ? .9 : this.meetT < 1.3 ? 1 : 0); this.hold = clamp(this.hold + (this.touches.size && this.meetT > (this.meetI === 3 ? 1.3 : .35) ? rdt * 1.25 : -rdt * 2), 0, 1); this.walker.hold = this.hold; if (this.hold > (this.meetI < 2 ? .45 : .98) && !this.askedLift) { this.askedLift = true; this.ui.say('Now lift.', 0); } if (this.hold < .1 && this.askedLift) { this.askedLift = false; }
+      if (this.touches.size) this.idleMeet = 0; else if ((this.idleMeet = (this.idleMeet || 0) + rdt) > 5) { this.idleMeet = -1e9; this.ui.say('Hold anywhere, then lift.', 0); this.ui.rings('hold'); } }
     this.activity += (this.actTo - this.activity) * Math.min(1, rdt * (this.actTo > this.activity ? 16 : 5.5)); if (this.activity < .004) this.activity = 0;
     const a = this.activity, dt = rdt * a; this.world += dt; shared.uTime.value = this.world; const W = this.walker, d = -W.pos.z;
     if (this.buffer && !W.leap) { const b = this.buffer; this.buffer = null; if (this.now - b.t < .28) this.tap(b.side); }
@@ -201,7 +204,7 @@ export class Game {
     W.update(dt, this.next(), rdt);
     // owners: during a hand-over only the owner's time moves
     const dts = [dt, dt, dt, dt, dt]; if (this.state === 'given') { const i = this.meetI; dts[i] = rdt; if (!this.flight) this.people.done[i] = Math.min(1, this.people.done[i] + rdt * .55); }
-    this.people.update(dts, d, -this.camP.z - 4); if (this.state === 'auto') { const F = this.finale; const SL = [[-1.5, .5], [1.5, .9], [-2.5, 2.2], [2.6, 2.5], [.1, 2.9]]; for (let i = 0; i < 5; i++) { const k = clamp((F.n - 9 - i * 3) / 4, 0, 1); if (k > 0) { const q = this.people.along[i] = Math.max(this.people.along[i], .001) + (k > 0 ? rdt * .5 : 0); this.people.walkAlong(i, Math.min(1, q), W, SL[i][0], SL[i][1], rdt); } } }
+    this.people.update(dts, d, -this.camP.z - 4); if (this.state === 'auto') { const F = this.finale; const SL = [[-1.5, .5], [1.5, .9], [-2.5, 2.2], [2.6, 2.5], [.1, 2.9]]; if (F.k > .27 && !F.n0) F.n0 = F.n; for (let i = 0; i < 5; i++) { const k = F.n0 ? clamp((F.n - F.n0 - i * 2) / 4, 0, 1) : 0; if (k > 0) { const q = this.people.along[i] = Math.max(this.people.along[i], .001) + (k > 0 ? rdt * .5 : 0); this.people.walkAlong(i, Math.min(1, q), W, SL[i][0], SL[i][1], rdt); } } }
     if (this.flight) this.updateFlight(rdt);
     this.figs.flush(); this.field.update(dt, W.pos, this.rainLevel(d), 1 - sst(0, .5, a)); this.forms.update(dt, d, (x, z) => { const f = this.field.front; return f.data[f.idx(Math.floor(x / CELL), Math.floor(z / CELL)) * 4] > 60; }, this.state === 'auto' && this.finale.k > .08); this.people.showAll = this.state === 'auto' && this.finale.k > .08;
     this.updateMood(d); this.updatePrints(); this.puffs.update(this.world); this.arcs.update(this.now, this.finale ? this.finale.k : 0); this.updateCamera(rdt, false);
@@ -221,28 +224,30 @@ export class Game {
     if (this.lampSet) for (const u of shared.uLamps.value) u.w = n * (.55 + .7 * this.people.done[4]);
   }
   updatePrints() {
-    const P = this.prints, D = this.done, pulse = .5 + .5 * Math.sin(this.now * 5); let n = 0; const clr = shared.uClear.value; clr.forEach(c => c.z = 0); let ci = 0; P.mesh.material.uniforms.uFar.value = this.finale ? .45 * ease(this.finale.k) : 0;
+    const P = this.prints, M = this.mark, D = this.done; let m = 0; const pulse = .5 + .5 * Math.sin(this.now * 5); let n = 0; const clr = shared.uClear.value; clr.forEach(c => c.z = 0); let ci = 0; P.mesh.material.uniforms.uFar.value = this.finale ? .45 * ease(this.finale.k) : 0;
     const start = this.finale ? 0 : Math.max(0, D.length - 90);
     for (let i = start; i < D.length && n < P.max - 20; i++) { const q = D[i], age = this.world - q.t, lit = q.lit ? Math.exp(-(this.now - q.lit) * 1.6) : 0; P.set(n++, q.x, q.y, q.z, q.yaw, q.foot, 0, Math.max(Math.exp(-age * 2.2) * (.3 + q.u), lit), 1.25 * (q.wrong ? .8 : 1) + lit * .8, q.col); }
-    if (this.state === 'walk' || this.state === 'title') for (let i = this.idx; i < Math.min(this.trail.length, this.shown + 1); i++) { const p = this.trail[i]; if (p.region !== this.trail[this.idx].region) break; const first = i === this.idx, col = colOwner[p.region]; if (!this.born.has(i)) { this.born.set(i, this.now); if (this.state === 'walk') { palAt(p.d, 4, this.pc[2]); this.puffs.burst(p, 5, .7, [this.pc[2], WHITE], this.world, ZERO); } } const ag = Math.min(1, (this.now - this.born.get(i)) / .26), pop = 1 + 1.9 * Math.pow(ag - 1, 3) + .9 * Math.pow(ag - 1, 2), sc = pop * (first ? 1.95 + .18 * pulse : 1.75); if (ci < 8) clr[ci++].set(p.x, p.z, 1, 0);
+    if (this.state === 'walk' || this.state === 'title') for (let i = this.idx; i < Math.min(this.trail.length, this.shown + 1); i++) { const p = this.trail[i]; if (p.region !== this.trail[this.idx].region) break; const first = i === this.idx, col = colOwner[p.region]; if (!this.born.has(i)) { this.born.set(i, this.now); if (this.state === 'walk') { palAt(p.d, 4, this.pc[2]); this.puffs.burst(p, 5, .7, [this.pc[2], WHITE], this.world, ZERO); } } const ag = Math.min(1, (this.now - this.born.get(i)) / .26), pop = 1 + 1.9 * Math.pow(ag - 1, 3) + .9 * Math.pow(ag - 1, 2), sc = pop * (first ? 2.25 + .2 * pulse : 1.95); if (ci < 8) clr[ci++].set(p.x, p.z, 1, 0);
+      if (first) { const c = Math.cos(p.yaw), s = Math.sin(p.yaw), q = p.foot !== 'B' ? 0 : p.last ? .17 : .3; for (const f of p.foot === 'B' ? ['L', 'R'] : [p.foot]) { const e = f === 'L' ? -q : q; M.set(m++, p.x + e * c, p.y, p.z - e * s, p.yaw, f, 3, .75 + .25 * pulse, sc, WHITE); } }
       if (p.foot === 'B') { const q = p.last ? .17 : .3, c = Math.cos(p.yaw), s = Math.sin(p.yaw); P.set(n++, p.x - q * c, p.y, p.z + q * s, p.yaw, 'L', 1, first ? pulse : 0, sc, col); P.set(n++, p.x + q * c, p.y, p.z - q * s, p.yaw, 'R', 1, first ? pulse : 0, sc, col); if (ci < 8) { clr[ci - 1].set(p.x - q * c, p.z + q * s, 1, 0); clr[ci++].set(p.x + q * c, p.z - q * s, 1, 0); } }
       else P.set(n++, p.x, p.y, p.z, p.yaw, p.foot, 1, first ? pulse : 0, sc, col); }
     const g = this.guess; if (g && (this.state === 'walk' || this.state === 'open' || this.state === 'lift' || this.state === 'auto')) { let gd, base; if (this.state === 'walk') { const l = this.trail[this.idx - 1]; base = l && l.region === this.region ? l.d : null; } else base = this.openD; if (base != null) { gd = base + g.str; const yaw = heading(gd), l = g.lat * g.foot, x = pathX(gd) + l * Math.cos(yaw), z = -gd - l * Math.sin(yaw); P.set(n++, x, footY(x, z), z, yaw, g.foot < 0 ? 'L' : 'R', 2, 1, 1.95, this.region === 5 ? colOwner[5] : GUESSC, .03); if (ci < 8) clr[ci++].set(x, z, .8, 0); } }
-    P.flush(n);
+    P.flush(n); M.flush(m);
   }
   // Behind and above. When the world stops the camera does not: it drifts, so you can look round the held moment.
   updateCamera(dt, snap) {
     const W = this.walker, T = this.camK, C = this.camNow, p = W.pos; this.stillT = this.activity < .1 ? this.stillT + dt : Math.max(0, this.stillT - dt * 3); const st = sst(.2, 5, this.stillT);
-    Object.assign(T, { d: 4.55, h: 3.95, a: 3.3, yaw: 0, side: 0, y: .6 }); if (this.state === 'title') Object.assign(T, { d: 4.3, h: 2.5, a: 2.0, yaw: .34, y: 1.15 });
+    Object.assign(T, { d: 4.5, h: 4.55, a: 3.2, yaw: -.22, side: 0, y: .5 }); if (this.state === 'title') Object.assign(T, { d: 4.3, h: 2.5, a: 2.0, yaw: .34, y: 1.15 });
     const dd = -p.z - REGIONS[2].end; if (this.state === 'walk' && this.region === 3 && dd > -1 && dd < 8) Object.assign(T, { d: 3.4, h: 1.75, a: 3, y: 1.25 });      // follow through the door
-    if (this.state === 'walk' || this.state === 'open') { T.yaw = .30 * st; T.h -= .7 * st; T.d -= .5 * st; T.d += W.speed * .10; T.a += W.speed * .10; }
+    if (this.state === 'walk' || this.state === 'open') { T.yaw += .42 * st; T.h -= 1.1 * st; T.d -= .5 * st; T.d += W.speed * .10; T.a += W.speed * .10; }
     if (this.state === 'meet' || this.state === 'given') { const i = this.meetI; Object.assign(T, { d: 4.4 - this.hold * .35, h: 2.35, a: 1.7, yaw: .16, side: i === 3 ? -1.05 : -.62, y: i === 3 ? .8 : 1.05 }); T.d = (i === 3 ? 6.3 : 5.0) - this.hold * .4; if (i === 3) { T.h = 3.2; T.a = 2.6; } if (this.state === 'given') { T.yaw -= .42 * st; T.a = 2.2; } }
     if (this.state === 'silence') { T.yaw = 0; T.d = 4.3; T.h = 2.7; T.y = .9; } if (this.state === 'lift') { T.d = 4.4; T.h = 3.1; }
     let rate = this.state === 'silence' ? 1.1 : this.state === 'meet' || this.state === 'given' ? 2.6 : 2.8;
     if (this.state === 'auto') { const F = this.finale; rate = 1.25;                          // swing round to face them, with everything they came through behind
       if (F.n < 4) Object.assign(T, { d: 4.3, h: 2.7, a: 2, y: .9 });
-      else { const q = sst(0, .28, F.k), r = sst(.26, .5, F.k), up = sst(.50, .74, F.k) * (1 - sst(.80, .95, F.k)), dn = sst(.80, .95, F.k);
-        Object.assign(T, { yaw: -Math.PI * .955 * q, d: 5.2 + 2.6 * q + 5 * r + 30 * up - 1.0 * dn, h: 2.9 + .4 * q + 3 * r + 44 * up - 1.6 * dn, a: 2 - 3.6 * q - 3 * r - 52 * up + 9 * dn, y: .9 + .5 * q - 4.7 * dn, side: 0 }); } }
+      else { const q = sst(0, .28, F.k), r = sst(.26, .5, F.k), dn = F.dn = lerp(F.dn || 0, this.ui.slipUp ? 1 : 0, 1 - Math.exp(-dt * .9)), up = sst(.50, .74, F.k) * (1 - .85 * sst(.80, .95, F.k));   // the slip goes up, the view makes room for it; push it down and you can watch them walk
+        Object.assign(T, { yaw: -Math.PI * .955 * q, d: 5.2 + 2.6 * q + 5 * r + 30 * up, h: 2.9 + .4 * q + 3 * r + 44 * up, a: 2 - 3.6 * q - 3 * r - 52 * up, y: .9 + .5 * q, side: 0 });
+        const S = { d: 15, h: 3.5, a: 7.6, y: 0 }; for (const n in S) T[n] = lerp(T[n], S[n], dn); } }
     if (this.cam.aspect > 1 && this.state !== 'auto') { T.h *= .74; T.d *= 1.05; T.y += .35; }                 // landscape: lower, closer to eye level
     const k = snap ? 1 : 1 - Math.exp(-dt * rate); for (const n in T) C[n] = C[n] === undefined || snap ? T[n] : C[n] + (T[n] - C[n]) * k;
     const kk = snap ? 1 : 1 - Math.exp(-dt * 5.5); if (snap) this.focus = p.clone(); this.focus.x += (p.x - this.focus.x) * kk; this.focus.z += (p.z - this.focus.z) * (snap ? 1 : 1 - Math.exp(-dt * 8)); this.focY = this.focY === undefined || snap ? W._gy : lerp(this.focY, W._gy + W.air * .22, kk);
