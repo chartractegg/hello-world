@@ -584,18 +584,22 @@ export function createAudio(externalCtx) {
   }
 
   // ---- public ----
+  // Call from a touch: lets the sound out. Everything slow has already happened in prepare().
+  let unlocked = false;
   api.start = function () {
-    if (ready) { if (!offline && ctx.state !== 'running') ctx.resume(); return Promise.resolve(); }
+    api.prepare(); if (!ready || offline) return Promise.resolve();
+    if (ctx.state !== 'running') ctx.resume?.();
+    if (!unlocked) { unlocked = true; const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, ctx.sampleRate); s.connect(ctx.destination); s.start(0); }   // older iOS
+    return Promise.resolve();
+  };
+  // Builds the instruments. Safe before any touch: the context simply stays suspended.
+  api.prepare = function () {
+    if (ready) return Promise.resolve();
     if (starting) return starting;
     if (!ctx) {
       const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
       if (!AC) return Promise.resolve();
       ctx = new AC({ latencyHint: 'interactive' });
-    }
-    if (!offline) {
-      ctx.resume?.();
-      const s = ctx.createBufferSource(); // unlocks iOS
-      s.buffer = ctx.createBuffer(1, 1, ctx.sampleRate); s.connect(ctx.destination); s.start(0);
     }
     build();
     // only what the very first steps need, now; the rest in idle slices (or on demand)

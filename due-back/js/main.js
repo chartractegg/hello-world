@@ -15,4 +15,5 @@ addEventListener('blur', () => { for (const id of [...g.touches.keys()]) g.touch
 document.addEventListener('visibilitychange', () => { if (document.hidden) { g.save(); g.audio.suspend(); } else g.audio.resume(); });
 addEventListener('pagehide', () => g.save());
 let last = 0; const loop = t => { const dt = last ? (t - last) / 1000 : 1 / 60; last = t; g.frame(dt); requestAnimationFrame(loop); };
+try { g.audio.prepare(); } catch (e) { console.warn('no sound', e); }      // the slow part, behind the loading screen, not under the first tap
 g.frame(1 / 60); if (!dev) { requestAnimationFrame(loop); } document.getElementById('load').classList.add('off'); setTimeout(() => document.getElementById('load').remove(), 800); window.READY = true;
